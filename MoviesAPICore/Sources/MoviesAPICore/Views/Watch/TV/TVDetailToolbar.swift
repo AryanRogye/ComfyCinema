@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/6/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import MoviesAPIData
 
@@ -174,3 +176,5 @@ struct TVDetailToolbar: ToolbarContent {
         }
     }
 }
+
+#endif

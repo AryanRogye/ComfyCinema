@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/5/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 import MoviesAPIData
@@ -281,3 +283,5 @@ private struct ContinueCardButtonStyle: ButtonStyle {
             .animation(reduceMotion ? nil : .smooth(duration: 0.15), value: configuration.isPressed)
     }
 }
+
+#endif

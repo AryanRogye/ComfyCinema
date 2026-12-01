@@ -53,6 +53,18 @@ kotlin {
         }
     }
 
+    listOf(
+        watchosArm64(),
+        watchosDeviceArm64(),
+        watchosSimulatorArm64(),
+    ).forEach { watchosTarget ->
+        watchosTarget.binaries.framework {
+            baseName = "SharedLogic"
+            isStatic = true
+            sharedLogicXCFramework.add(this)
+        }
+    }
+
     android {
         namespace = "com.aryanrogye.movies_shared.sharedLogic"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
@@ -82,11 +94,7 @@ kotlin {
             implementation(libs.ktor.client.android)
         }
 
-        iosMain.dependencies {
-            implementation(libs.ktor.client.darwin)
-        }
-
-        macosMain.dependencies {
+        appleMain.dependencies {
             implementation(libs.ktor.client.darwin)
         }
 

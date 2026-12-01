@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/6/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import WebKit
 
 extension WebView.Coordinator: WKScriptMessageHandler {
@@ -189,3 +191,5 @@ extension WebView.Coordinator {
         webView.configuration.userContentController.add(self, name: "videoLogger")
     }
 }
+
+#endif

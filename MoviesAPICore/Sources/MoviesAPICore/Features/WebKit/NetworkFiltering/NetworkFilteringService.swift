@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/4/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import Foundation
 import WebKit
 
@@ -144,3 +146,5 @@ final class NetworkFilteringService {
         return rules
     }
 }
+
+#endif

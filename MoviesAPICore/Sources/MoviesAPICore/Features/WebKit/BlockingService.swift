@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/14/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import Foundation
 import WebKit
 
@@ -139,3 +141,5 @@ public final class BlockingService {
     }
 
 }
+
+#endif

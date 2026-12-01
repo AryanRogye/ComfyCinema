@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/14/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import WebKit
 import ProccesInfo
@@ -589,3 +591,5 @@ private let standardMediaSourceScript = """
         configurable: true
     });
     """
+
+#endif

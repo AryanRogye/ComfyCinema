@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/6/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import WebKit
 import ProccesInfo
 
@@ -128,3 +130,5 @@ extension WebView.Coordinator {
     }
 #endif
 }
+
+#endif

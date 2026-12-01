@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/16/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 
@@ -102,3 +104,5 @@ public struct Home: View {
         }
     }
 }
+
+#endif

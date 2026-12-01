@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/21/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 import MoviesAPIData
@@ -220,3 +222,5 @@ private struct CollectionImageView: View {
         }
     }
 }
+
+#endif

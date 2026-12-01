@@ -116,6 +116,8 @@ public final class TMDBManager {
         return isPad ? 2 : 1
 #elseif os(macOS)
         return 2
+#elseif os(watchOS)
+        return 1
 #endif
     }
 

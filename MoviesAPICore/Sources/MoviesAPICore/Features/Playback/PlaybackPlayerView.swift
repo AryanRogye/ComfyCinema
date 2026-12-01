@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/22/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct PlaybackPlayerView: View {
@@ -94,3 +96,5 @@ private struct PlaybackBody: View {
         }
     }
 }
+
+#endif

@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/3/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 #if os(iOS)
@@ -184,4 +186,6 @@ final class SecretMotionManager {
         motionManager.stopDeviceMotionUpdates()
     }
 }
+#endif
+
 #endif

@@ -5,6 +5,7 @@
 //  Created by Aryan Rogye on 10/2/26.
 //
 
+#if os(macOS) || os(iOS)
 import WebKit
 
 extension WKWebView {
@@ -14,3 +15,4 @@ extension WKWebView {
         self.load(urlRequest)
     }
 }
+#endif

@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/17/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import Foundation
 import WebKit
 
@@ -109,3 +111,5 @@ public final class PlaybackSession {
         activationID = UUID()
     }
 }
+
+#endif

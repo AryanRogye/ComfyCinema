@@ -9,6 +9,7 @@ import SwiftData
 
 public let current_iOS_schema = MoviesSchemaV5.self
 public let current_macOS_schema = MoviesSchemaV5.self
+public let current_watchOS_schema = MoviesSchemaV5.self
 
 /// MoviesSchemaV2 handles both macOS and iOS
 public enum MoviesSchemaV2: VersionedSchemaDeviceDetail {
@@ -18,6 +19,7 @@ public enum MoviesSchemaV2: VersionedSchemaDeviceDetail {
 
     public nonisolated static let didChangeOnPhone = true
     public nonisolated static let didChangeOnMac = true
+    public nonisolated static let didChangeWatch = false
 
     public static var models: [any PersistentModel.Type] {
         [Favorite.self, History.self, Collection.self, CollectionItem.self]
@@ -32,9 +34,10 @@ public enum MoviesSchemaV3: VersionedSchemaDeviceDetail {
 
     public nonisolated static let didChangeOnPhone: Bool = false
     public nonisolated static let didChangeOnMac: Bool = true
+    public nonisolated static let didChangeWatch = false
 
     public static var models: [any PersistentModel.Type] {
-#if os(iOS)
+#if os(iOS) || os(watchOS)
         [Favorite.self, History.self, Collection.self, CollectionItem.self]
 #elseif os(macOS)
         [Favorite.self, WidgetFavorites.self, History.self, Collection.self, CollectionItem.self]
@@ -50,9 +53,10 @@ public enum MoviesSchemaV4: VersionedSchemaDeviceDetail {
 
     public nonisolated static let didChangeOnPhone: Bool = true
     public nonisolated static let didChangeOnMac: Bool = true
+    public nonisolated static let didChangeWatch = false
 
     public static var models: [any PersistentModel.Type] {
-#if os(iOS)
+#if os(iOS) || os(watchOS)
         [Favorite.self, History.self, Collection.self, CollectionItem.self, MoviesSchemaV4.SearchQuery.self]
 #elseif os(macOS)
         [Favorite.self, WidgetFavorites.self, History.self, Collection.self, CollectionItem.self, MoviesSchemaV4.SearchQuery.self]
@@ -79,9 +83,10 @@ public enum MoviesSchemaV5: VersionedSchemaDeviceDetail {
 
     public nonisolated static let didChangeOnPhone: Bool = true
     public nonisolated static let didChangeOnMac: Bool = true
+    public nonisolated static let didChangeWatch = true
 
     public static var models: [any PersistentModel.Type] {
-#if os(iOS)
+#if os(iOS) || os(watchOS)
         [Favorite.self, History.self, Collection.self, CollectionItem.self, MoviesAPIData.SearchQuery.self]
 #elseif os(macOS)
         [Favorite.self, WidgetFavorites.self, History.self, Collection.self, CollectionItem.self, MoviesAPIData.SearchQuery.self]

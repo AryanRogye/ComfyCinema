@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 10/27/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 
@@ -235,3 +237,5 @@ private struct MoviesAndTVShowLabelView<Media: MediaListItem>: View {
         }
     }
 }
+
+#endif

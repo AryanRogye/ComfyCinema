@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/5/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
@@ -376,3 +378,5 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
         }
     }
 }
+
+#endif

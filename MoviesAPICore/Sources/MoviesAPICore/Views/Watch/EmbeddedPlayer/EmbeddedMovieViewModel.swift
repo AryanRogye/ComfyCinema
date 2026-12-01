@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/11/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import WebKit
 import Foundation
 
@@ -45,3 +47,5 @@ final class EmbeddedMovieViewModel {
         return
     }
 }
+
+#endif

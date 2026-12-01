@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/4/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import AppIntents
 import SwiftUI
 
@@ -273,4 +275,6 @@ private struct SearchResultsSnippet: View {
         }
     }
 }
+#endif
+
 #endif

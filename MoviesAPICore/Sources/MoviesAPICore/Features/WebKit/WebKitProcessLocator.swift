@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/22/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import ObjectiveC.runtime
 import WebKit
 import Darwin
@@ -92,3 +94,5 @@ enum WebKitProcessLocator {
 //=== NSObject ===
 //accessibilityPresenterProcessIdentifier
 //accessibilitySetPresenterProcessIdentifier:
+
+#endif

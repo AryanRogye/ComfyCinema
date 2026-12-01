@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/4/26.
 //
 
+#if os(iOS) || os(macOS)
+
 import SwiftUI
 import SwiftData
 import MoviesAPIData
@@ -96,3 +98,5 @@ struct MediaContextMenu<Media: MediaListItem>: View {
         return false
     }
 }
+
+#endif

@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/4/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import Foundation
 import SwiftUI
 import SwiftData
@@ -139,3 +141,5 @@ struct MoviesAndTVShowDetailListView<Media: MediaListItem>: View {
         }
     }
 }
+
+#endif

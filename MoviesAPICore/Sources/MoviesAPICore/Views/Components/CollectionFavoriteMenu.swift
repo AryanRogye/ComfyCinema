@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/22/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 import MoviesAPIData
@@ -102,3 +104,5 @@ struct CollectionFavoriteMenu: View {
         return false
     }
 }
+
+#endif

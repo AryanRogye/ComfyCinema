@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/27/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct MovieOverviewView: View {
@@ -27,3 +29,5 @@ struct MovieOverviewView: View {
         .padding(.top, 8)
     }
 }
+
+#endif

@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/27/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct MovieCollectionView: View {
@@ -117,3 +119,5 @@ struct MovieCollectionView: View {
         .clipped()
     }
 }
+
+#endif

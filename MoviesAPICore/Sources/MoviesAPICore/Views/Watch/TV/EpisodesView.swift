@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/6/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 /// Shows Episode Picker
@@ -244,3 +246,5 @@ private struct EpisodeRow: View {
 
     }
 }
+
+#endif

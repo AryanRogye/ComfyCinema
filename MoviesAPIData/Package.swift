@@ -7,6 +7,7 @@ let package = Package(
     name: "MoviesAPIData",
     platforms: [
         .iOS("26.1"),
+        .watchOS(.v26),
         .macOS(.v26),
     ],
     products: [

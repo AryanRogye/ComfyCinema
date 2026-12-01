@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/15/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 import MoviesAPIData
@@ -344,4 +346,6 @@ private struct HistoryStatsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+#endif
+
 #endif

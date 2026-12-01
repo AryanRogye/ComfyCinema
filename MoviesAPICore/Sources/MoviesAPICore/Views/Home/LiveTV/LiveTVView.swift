@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 10/27/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct LiveTVView: View {
@@ -256,3 +258,5 @@ private struct LiveTVButtonStyle: ButtonStyle {
             .animation(.easeInOut(duration: 0.18), value: configuration.isPressed)
     }
 }
+
+#endif

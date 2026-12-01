@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/16/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct ExpandableText<ForegroundStlye: ShapeStyle>: View {
@@ -145,3 +147,5 @@ private extension String {
         return s
     }
 }
+
+#endif

@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/6/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import WebKit
 
 final class EmbeddedMovieScreenshoter {
@@ -49,3 +51,5 @@ final class EmbeddedMovieScreenshoter {
         }
     }
 }
+
+#endif

@@ -3,6 +3,8 @@
 //  MoviesAPIClient
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 import MoviesAPIData
@@ -195,3 +197,5 @@ struct RecentSearchQueries: View {
 
     }
 }
+
+#endif

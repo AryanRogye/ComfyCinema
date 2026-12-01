@@ -6,6 +6,9 @@
 //
 
 import SwiftUI
+#if os(watchOS)
+import WatchKit
+#endif
 
 struct SwipeableRow<Content: View, Actions: View>: View {
 
@@ -18,7 +21,7 @@ struct SwipeableRow<Content: View, Actions: View>: View {
     @State private var actionWidth: CGFloat = 0
 
     var body: some View {
-#if os(iOS)
+#if os(iOS) || os(watchOS)
         ZStack {
             /// we'll have a placeholder all the way to the right
             HStack {
@@ -107,9 +110,11 @@ struct SwipeableRow<Content: View, Actions: View>: View {
                             0,
                             value.translation.width * 0.8
                         )
+                        #if os(iOS)
                         if abs(offset) == abs(actionWidth) {
                             vibrate()
                         }
+                        #endif
                     }
                 }
                 /// only swipe to the right if + if we're already swiped
@@ -121,9 +126,11 @@ struct SwipeableRow<Content: View, Actions: View>: View {
                             0,
                             startingOffset + value.translation.width * 0.8
                         )
+                        #if os(iOS)
                         if abs(offset) == 0 {
                             vibrate()
                         }
+                        #endif
                     }
                 }
             }
@@ -165,6 +172,10 @@ struct SwipeableRow<Content: View, Actions: View>: View {
             .alignment,
             performanceTime: .now
         )
+    }
+    #elseif os(watchOS)
+    private func vibrate() {
+        WKInterfaceDevice.current().play(.click)
     }
     #endif
 }

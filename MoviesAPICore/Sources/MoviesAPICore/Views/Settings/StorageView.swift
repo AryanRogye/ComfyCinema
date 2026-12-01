@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/3/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import WebKit
 
@@ -63,3 +65,5 @@ struct StorageView: View {
         }
     }
 }
+
+#endif

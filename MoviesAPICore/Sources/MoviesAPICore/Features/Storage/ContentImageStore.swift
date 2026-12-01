@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/5/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import Foundation
 
 #if os(macOS)
@@ -94,3 +96,5 @@ enum ContentImageStore {
         }
     }
 }
+
+#endif

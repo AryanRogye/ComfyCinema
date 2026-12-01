@@ -7,6 +7,7 @@ let package = Package(
     name: "MoviesAPICore",
     platforms: [
         .iOS("26.1"),
+        .watchOS(.v26),
         .macOS(.v26),
     ],
     products: [
@@ -56,7 +57,11 @@ let package = Package(
                 ),
                 .product(name: "Defaults", package: "Defaults"),
                 .product(name: "MoviesAPIData", package: "MoviesAPIData"),
-                .product(name: "Hummingbird", package: "hummingbird"),
+                .product(
+                    name: "Hummingbird",
+                    package: "hummingbird",
+                    condition: .when(platforms: [.iOS, .macOS])
+                ),
             ],
             resources: [
                 .process("Features/WebKit/NetworkFiltering/NetworkBlockingRules.json"),

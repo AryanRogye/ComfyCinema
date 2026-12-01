@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/17/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 import WebKit
@@ -607,4 +609,6 @@ public struct TVDetailView: View {
             }
     }
 }
+#endif
+
 #endif

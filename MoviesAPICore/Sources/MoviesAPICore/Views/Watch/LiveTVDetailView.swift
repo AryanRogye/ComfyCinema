@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 10/27/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import WebKit
 
@@ -139,3 +141,5 @@ struct LiveTVDetailView: View {
         reloadID = UUID()
     }
 }
+
+#endif

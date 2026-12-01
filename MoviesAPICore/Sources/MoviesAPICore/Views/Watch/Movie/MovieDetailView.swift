@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/14/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 import SwiftData
 import WebKit
@@ -408,3 +410,5 @@ public struct MovieDetailView: View {
             }
     }
 }
+
+#endif

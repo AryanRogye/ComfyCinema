@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/19/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct PeopleDetailView: View {
@@ -62,3 +64,5 @@ struct PeopleDetailView: View {
         }
     }
 }
+
+#endif

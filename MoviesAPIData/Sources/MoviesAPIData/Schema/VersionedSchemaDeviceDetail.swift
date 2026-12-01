@@ -10,4 +10,5 @@ import SwiftData
 protocol VersionedSchemaDeviceDetail: VersionedSchema {
     static var didChangeOnPhone: Bool { get }
     static var didChangeOnMac: Bool { get }
+    static var didChangeWatch: Bool { get }
 }

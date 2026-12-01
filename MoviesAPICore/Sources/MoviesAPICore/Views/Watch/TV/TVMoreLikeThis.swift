@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/6/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct TVMoreLikeThis: View {
@@ -134,3 +136,5 @@ struct TVMoreLikeThis: View {
             }
     }
 }
+
+#endif

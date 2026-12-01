@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 9/23/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct IFrameLogsView: View {
@@ -320,3 +322,5 @@ private struct LogDetailView: View {
         return Text("\(result)\(Text(verbatim: String(line[start...])))")
     }
 }
+
+#endif

@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/6/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct CastAndCrew: View {
@@ -87,3 +89,5 @@ struct CastAndCrew: View {
         }
     }
 }
+
+#endif

@@ -21,6 +21,8 @@ enum VersionedSchemaGenerator {
         return deviceSchemas.filter { $0.didChangeOnPhone }
         #elseif os(macOS)
         return deviceSchemas.filter { $0.didChangeOnMac }
+        #elseif os(watchOS)
+        return deviceSchemas.filter { $0.didChangeWatch }
         #endif
     }
 

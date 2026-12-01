@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 11/27/26.
 //
 
+#if os(macOS) || os(iOS)
+
 import SwiftUI
 
 struct EpisodesOptionView: View {
@@ -39,3 +41,5 @@ struct EpisodesOptionView: View {
         .padding(.bottom, 24)
     }
 }
+
+#endif
