@@ -44,7 +44,7 @@ public final class PlaybackSession {
 
     public init() {}
 
-    public var webView: WKWebView?
+    public var webView: WebViewContainer?
     public var sourceTab: TabID?
     public private(set) var playback: Playback?
     public private(set) var activationID = UUID()

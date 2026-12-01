@@ -86,13 +86,13 @@ private typealias Representable = UIViewRepresentable
 private typealias Representable = NSViewRepresentable
 #endif
 
-final class WebViewContainer: WKWebView {
+public final class WebViewContainer: WKWebView {
 
-    override init(frame: CGRect, configuration: WKWebViewConfiguration) {
+    public override init(frame: CGRect, configuration: WKWebViewConfiguration) {
         super.init(frame: frame, configuration: configuration)
     }
     
-    required init?(coder: NSCoder) {
+    public required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
     
