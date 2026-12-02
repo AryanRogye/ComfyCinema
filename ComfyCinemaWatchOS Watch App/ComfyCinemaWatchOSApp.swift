@@ -7,12 +7,58 @@
 
 import SwiftUI
 import MoviesAPICore
+import MoviesAPIData
+import SwiftData
 
 @main
 struct ComfyCinemaWatchOS_Watch_AppApp: App {
+
+    private let modelContainer: ModelContainer
+    private let cloudKitSync: CloudKitSyncService
+
+    init() {
+        do {
+
+            guard let identifier = Bundle.main.object(
+                forInfoDictionaryKey: "AppGroup"
+            ) as? String else {
+                fatalError("AppGroup not found")
+            }
+            if identifier.isEmpty {
+                fatalError("AppGroup Empty")
+            }
+
+
+            let schema = Schema(versionedSchema: current_watchOS_schema)
+            let configuration = ModelConfiguration(
+                schema: schema,
+                groupContainer: .identifier(identifier),
+                cloudKitDatabase: .none
+            )
+            let container = try ModelContainer(
+                for: schema,
+                migrationPlan: MoviesMigrationPlan.self,
+                configurations: [configuration]
+            )
+
+            self.modelContainer = container
+            self.cloudKitSync = .init(
+                modelContainer: container,
+                cloudKitManager: try CloudKitManager()
+            )
+        } catch {
+            fatalError("Could not create model container: \(error)")
+        }
+        let appRouter = AppRouter()
+    }
+
+
     var body: some Scene {
         WindowGroup {
-            WatchRoot()
+            WatchRoot(
+                cloudKitSync: cloudKitSync
+            )
         }
+        .modelContainer(modelContainer)
     }
 }

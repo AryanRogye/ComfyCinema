@@ -16,7 +16,7 @@
 		9B8E2D623070379400190F1C /* MoviesAPIClientIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 9B8E2D613070379400190F1C /* MoviesAPIClientIcon.icon */; };
 		9BCD9D1C309FA0D500B142D7 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 9BCD9D1B309FA0D500B142D7 /* README.md */; };
 		9BE82336305CA83B003801A2 /* MoviesAPICore in Frameworks */ = {isa = PBXBuildFile; productRef = 9BE82335305CA83B003801A2 /* MoviesAPICore */; };
-		9BEA829730BE7F2300D50EA0 /* ComfyCinemaWatchOS Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 9BEA828D30BE7F2200D50EA0 /* ComfyCinemaWatchOS Watch App.app */; platformFilters = (ios, ); settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9BEA829730BE7F2300D50EA0 /* ComfyCinemaWatchOS Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 9BEA828D30BE7F2200D50EA0 /* ComfyCinemaWatchOS Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9BEA837030BE880A00D50EA0 /* MoviesAPICore in Frameworks */ = {isa = PBXBuildFile; productRef = 9BEA836F30BE880A00D50EA0 /* MoviesAPICore */; };
 /* End PBXBuildFile section */
 
@@ -344,9 +344,7 @@
 		};
 		9BEA829630BE7F2300D50EA0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			platformFilters = (
-				ios,
-			);
+			platformFilter = ios;
 			target = 9BEA828C30BE7F2200D50EA0 /* ComfyCinemaWatchOS Watch App */;
 			targetProxy = 9BEA829530BE7F2300D50EA0 /* PBXContainerItemProxy */;
 		};
@@ -692,9 +690,11 @@
 		};
 		9BEA829930BE7F2300D50EA0 /* Debug configuration for PBXNativeTarget "ComfyCinemaWatchOS Watch App" */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9B5B542C30A2494200415510 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "ComfyCinemaWatchOS Watch App/ComfyCinemaWatchOS Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = B9P888266K;
@@ -711,6 +711,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aryanrogye.MoviesAPIClient.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -726,9 +727,11 @@
 		};
 		9BEA829A30BE7F2300D50EA0 /* Release configuration for PBXNativeTarget "ComfyCinemaWatchOS Watch App" */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9B5B542C30A2494200415510 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "ComfyCinemaWatchOS Watch App/ComfyCinemaWatchOS Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = B9P888266K;
@@ -745,6 +748,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.aryanrogye.MoviesAPIClient.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
