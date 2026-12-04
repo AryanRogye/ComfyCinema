@@ -5,6 +5,7 @@
 //  Created by Aryan Rogye on 11/12/26.
 //
 
+import Foundation
 import MoviesAPIData
 
 struct DeletedHistory: Codable, Sendable {
@@ -22,9 +23,18 @@ struct DeletedHistory: Codable, Sendable {
         self.deletedAt = deletedAt
     }
 
-    func matches(_ history: History) -> Bool {
-        resultId == history.resultId && mediaType == history.mediaType &&
-        (mediaType == .movie || (season == history.season && episode == history.episode))
+    static func latestDates(for deletions: [Self]) -> [HistorySyncKey: Date] {
+        var dates: [HistorySyncKey: Date] = [:]
+        for deletion in deletions {
+            let key = HistorySyncKey(
+                resultId: deletion.resultId,
+                mediaType: deletion.mediaType,
+                season: deletion.season,
+                episode: deletion.episode
+            )
+            dates[key] = max(dates[key] ?? deletion.deletedAt, deletion.deletedAt)
+        }
+        return dates
     }
 
     var recordName: String {
