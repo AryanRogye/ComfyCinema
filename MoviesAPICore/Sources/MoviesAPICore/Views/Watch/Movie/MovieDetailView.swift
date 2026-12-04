@@ -207,7 +207,7 @@ public struct MovieDetailView: View {
                     case .moreLikeThis:
                         MovieMoreLikeThis(result: result)
                     case .castAndCrew:
-                        CastAndCrew(credits: credits)
+                        CastAndCrew(credits: credits, mediaType: result.mediaType)
                     case .ratingsAndReviews:
                         RatingsAndReviews(result: result, type: .tv)
                     }

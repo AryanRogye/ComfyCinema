@@ -208,7 +208,7 @@ public struct TVDetailView: View {
                     case .moreLikeThis:
                         TVMoreLikeThis(result: result)
                     case .castAndCrew:
-                        CastAndCrew(credits: credits)
+                        CastAndCrew(credits: credits, mediaType: result.mediaType)
                     case .ratingsAndReviews:
                         RatingsAndReviews(result: result, type: .tv)
                     }
@@ -416,7 +416,16 @@ public struct TVDetailView: View {
 
             /// ok to start on the background
             Task {
-                self.credits = try await tmdbManager.creditsForEpisode(id: result.id, seasonNumber: Int32(season), episodeNumber: Int32(episode))
+                do {
+                    self.credits = try await tmdbManager.creditsForEpisode(
+                        id: result.id,
+                        seasonNumber: Int32(season),
+                        episodeNumber: Int32(episode)
+                    )
+                } catch {
+                    self.error = error.localizedDescription
+                    self.showError = true
+                }
             }
             self.startPlaybackSession(with: url, season: season)
             self.tvUrl = url
