@@ -10,9 +10,11 @@
 import SwiftUI
 
 struct IFrameLogsView: View {
-    @Binding var logs: [String]
-    @Binding var videoLogs: [String]
-    @Binding var navigationLogs: [String]
+    let store: PlaybackLogStore
+
+    private var logs: [String] { store.iframe }
+    private var videoLogs: [String] { store.video }
+    private var navigationLogs: [String] { store.navigation }
 
     @State private var filter: LogFilter = .all
     @State private var iframeEntries: [PlaybackLogEntry] = []
@@ -97,9 +99,9 @@ struct IFrameLogsView: View {
 
             ToolbarItem(placement: .primaryAction) {
                 Button(role: .destructive) {
-                    if filter == .all || filter == .iframe { logs.removeAll() }
-                    if filter == .all || filter == .video { videoLogs.removeAll() }
-                    if filter == .all || filter == .navigation { navigationLogs.removeAll() }
+                    if filter == .all || filter == .iframe { store.iframe.removeAll() }
+                    if filter == .all || filter == .video { store.video.removeAll() }
+                    if filter == .all || filter == .navigation { store.navigation.removeAll() }
                 } label: {
                     Image(systemName: "trash")
                 }

@@ -13,7 +13,6 @@ struct CarouselView<Content: View>: View {
     @ViewBuilder var content: Content
     var scrollProgress: (CGFloat) -> ()
 
-    @State private var progress: CGFloat = 0
     var movement: CGFloat = 60
 
     var body: some View {
@@ -25,7 +24,6 @@ struct CarouselView<Content: View>: View {
                         ForEach(collection.indices, id: \.self) { index in
                             let subView = collection[index]
                             let isLast = index == collection.count - 1
-                            let opacity = isLast ? 0 : max(min(progress - CGFloat(index), 1), 0)
 
                             ZStack {
                                 subView
@@ -41,14 +39,22 @@ struct CarouselView<Content: View>: View {
                             .id(index)
                             .frame(width: size.width, height: size.height)
                             .compositingGroup()
-                            .opacity(1 - opacity)
                             .visualEffect { [movement] content, proxy in
-                                let minX = proxy.frame(in: .scrollView(axis: .horizontal)).minX
-                                let movementProgress = max(min(minX / size.width, 1), -1)
+                                let minX = proxy.frame(
+                                    in: .scrollView(axis: .horizontal)
+                                ).minX
+
+                                let movementProgress = max(
+                                    min(minX / size.width, 1), -1
+                                )
+
+                                let fade = isLast ? 0 :
+                                max(min(-minX / size.width, 1), 0)
 
                                 return content
                                     .offset(x: -minX)
                                     .offset(x: movement * movementProgress)
+                                    .opacity(1 - fade)
                             }
                             .zIndex(Double(-index))
                         }
@@ -62,8 +68,8 @@ struct CarouselView<Content: View>: View {
             .onScrollGeometryChange(for: CGFloat.self) {
                 $0.contentOffset.x + $0.contentInsets.leading
             } action: { oldValue, newValue in
-                progress = max(newValue / size.width, 0)
-                scrollProgress(progress)
+                guard size.width > 0 else { return }
+                scrollProgress(max(newValue / size.width, 0))
             }
         }
     }

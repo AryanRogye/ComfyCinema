@@ -37,18 +37,11 @@ struct ContinueWhereYouLeftOffView: View {
     @State private var error: String?
     @State private var showError: Bool = false
 
+    @State private var uniqueHistory: [History] = []
+
+
     var body: some View {
         if !history.isEmpty {
-            let uniqueHistory = Array(
-                history.reduce(into: [History]()) { result, item in
-                    guard !result.contains(where: { $0.resultId == item.resultId && $0.mediaType == item.mediaType }) else {
-                        return
-                    }
-                    result.append(item)
-                }
-                    .prefix(5)
-            )
-
             VStack(alignment: .leading, spacing: 12) {
                 Text("Continue Watching", bundle: .module)
                     .font(.title2.bold())
@@ -99,7 +92,37 @@ struct ContinueWhereYouLeftOffView: View {
             .onDisappear {
                 resolveTask?.cancel()
             }
+            .onChange(of: history) { _, newValue in
+                computeUniqueHistory()
+            }
+            .task {
+                computeUniqueHistory()
+            }
         }
+    }
+
+    private func computeUniqueHistory() {
+        var result: [History] = []
+
+        for item in history {
+            let resultId = item.resultId
+            let mediaType = item.mediaType
+
+            guard !result.contains(where: {
+                $0.resultId == resultId &&
+                $0.mediaType == mediaType
+            }) else {
+                continue
+            }
+
+            result.append(item)
+
+            if result.count == 5 {
+                break
+            }
+        }
+
+        uniqueHistory = result
     }
 
     private func resolve(_ history: History) {
@@ -140,7 +163,6 @@ struct ContinueWhereYouLeftOffView: View {
             }
         }
     }
-
 }
 
 

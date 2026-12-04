@@ -4,13 +4,18 @@
   window.__moviesIFrameMonitor = true;
 
   let lastReportAt = -Infinity;
+  let lastReportedTime = NaN;
   function report(currentTime, duration, source) {
     if (typeof currentTime !== "number" || !Number.isFinite(currentTime) || currentTime < 0 ||
         typeof duration !== "number" || !Number.isFinite(duration) || duration <= 0 ||
         currentTime > duration) return;
+    // A paused or stalled player keeps reporting the same position; the app
+    // already has it, so skip the message instead of waking the app every second.
+    if (currentTime === lastReportedTime) return;
     const now = Date.now();
     if (now - lastReportAt < 1000) return;
     lastReportAt = now;
+    lastReportedTime = currentTime;
     try {
       window.webkit?.messageHandlers?.iframeDebug?.postMessage({
         currentTime, duration, source,

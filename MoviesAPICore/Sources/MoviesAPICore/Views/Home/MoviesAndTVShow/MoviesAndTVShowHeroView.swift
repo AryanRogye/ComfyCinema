@@ -259,14 +259,8 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
                                 )
                                 .overlay(alignment: .leading) {
                                     if activeIndex == index {
-                                        TimelineView(.animation) { timeline in
-                                            let elapsed = timeline.date.timeIntervalSince(heroStartDate)
-                                            let progress = min(max(elapsed / heroDuration, 0), 1)
-
-                                            Capsule()
-                                                .fill(.white)
-                                                .frame(width: 10 + (progress * 10), height: 10)
-                                        }
+                                        HeroProgressIndicator(duration: heroDuration)
+                                            .id(heroStartDate)
                                     }
                                 }
                                 .clipShape(Capsule())
@@ -376,6 +370,28 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 6)
         }
+    }
+}
+
+struct HeroProgressIndicator: View {
+    let duration: TimeInterval
+
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        Capsule()
+            .fill(.white)
+            .frame(width: 20, height: 10)
+            .scaleEffect(
+                x: 0.5 + progress * 0.5,
+                y: 1,
+                anchor: .leading
+            )
+            .onAppear {
+                withAnimation(.linear(duration: duration)) {
+                    progress = 1
+                }
+            }
     }
 }
 

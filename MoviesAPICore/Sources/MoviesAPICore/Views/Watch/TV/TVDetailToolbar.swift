@@ -22,8 +22,7 @@ struct TVDetailToolbar: ToolbarContent {
     @Binding var collectionName: String
     @Binding var collectionResultToAdd: KTSearchResult?
     @Binding var displayServer: KTDisplayServer
-    @Binding var timeInfo: TimeInfo?
-    @Binding var lastProgressSaveAt: Date?
+    let onResetPlaybackProgress: () -> Void
 #if os(iOS)
     @Binding var showRemoteSheet: Bool
 #endif
@@ -163,8 +162,7 @@ struct TVDetailToolbar: ToolbarContent {
         if let tvUrl {
             Button {
                 onSaveCurrentPlaybackPosition()
-                timeInfo = nil
-                lastProgressSaveAt = nil
+                onResetPlaybackProgress()
 #if os(macOS)
                 reloadID = UUID()
 #else

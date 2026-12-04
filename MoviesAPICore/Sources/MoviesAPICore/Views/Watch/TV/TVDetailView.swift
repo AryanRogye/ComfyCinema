@@ -76,16 +76,14 @@ public struct TVDetailView: View {
 
     @State private var hideSeasonsAndEpisodes: Bool = false
 
-    @State private var timeInfo: TimeInfo? = nil
-    @State private var lastProgressSaveAt: Date?
+    /// Not observed: updated ~once a second during playback, never displayed.
+    @State private var progress = PlaybackProgressTracker()
     @State private var timeInfoTask: Task<Void, Never>?
 
     @State private var optionSelected: TVDetailSelectedOption = .episodes
 
     @State private var showingLogs = false
-    @State private var iFrameLogs: [String] = []
-    @State private var videoFrameLogs: [String] = []
-    @State private var navigationLogs: [String] = []
+    @State private var logStore = PlaybackLogStore()
 
     @State private var showCreateCollection: Bool = false
     @State private var collectionName: String = ""
@@ -110,11 +108,11 @@ public struct TVDetailView: View {
                     EmbeddedMovieView(url: tvUrl, vm: webviewModel) { timeInfo in
                         receiveTimeInfo(timeInfo, playerID: playerID, season: seasonNumber, episode: episodeNumber)
                     } iFrameLogs: { log in
-                        addLog(log)
+                        logStore.addIFrame(log)
                     } videoFrameLogs: { log in
-                        addVideoLog(log)
+                        logStore.addVideo(log)
                     } navigationLogs: { log in
-                        addNavigationLog(log)
+                        logStore.addNavigation(log)
                     }  onWKWebView: { webView in
                         /// schedule to take a screenshot every 2 mins
                         screenshotter.scheduleWebViewScreenshot(webView: webView, for: result)
@@ -127,11 +125,11 @@ public struct TVDetailView: View {
                     EmbeddedMovieView(url: tvUrl, vm: webviewModel) { timeInfo in
                         receiveTimeInfo(timeInfo, playerID: playerID, season: seasonNumber, episode: episodeNumber)
                     } iFrameLogs: { log in
-                        addLog(log)
+                        logStore.addIFrame(log)
                     } videoFrameLogs: { log in
-                        addVideoLog(log)
+                        logStore.addVideo(log)
                     } navigationLogs: { log in
-                        addNavigationLog(log)
+                        logStore.addNavigation(log)
                     } onWKWebView: { webView in
                         /// schedule to take a screenshot every 2 mins
                         screenshotter.scheduleWebViewScreenshot(webView: webView, for: result)
@@ -253,11 +251,7 @@ public struct TVDetailView: View {
 #endif
         .sheet(isPresented: $showingLogs) {
             NavigationStack {
-                IFrameLogsView(
-                    logs: $iFrameLogs,
-                    videoLogs: $videoFrameLogs,
-                    navigationLogs: $navigationLogs
-                )
+                IFrameLogsView(store: logStore)
             }
             .frame(minWidth: 400, minHeight: 400)
         }
@@ -272,8 +266,7 @@ public struct TVDetailView: View {
                 collectionName: $collectionName,
                 collectionResultToAdd: $collectionResultToAdd,
                 displayServer: $displayServer,
-                timeInfo: $timeInfo,
-                lastProgressSaveAt: $lastProgressSaveAt,
+                onResetPlaybackProgress: { progress.reset() },
                 reloadID: $reloadID,
                 hideSeasonsAndEpisodes: $hideSeasonsAndEpisodes,
                 webViewModel: webviewModel,
@@ -294,8 +287,7 @@ public struct TVDetailView: View {
                 collectionName: $collectionName,
                 collectionResultToAdd: $collectionResultToAdd,
                 displayServer: $displayServer,
-                timeInfo: $timeInfo,
-                lastProgressSaveAt: $lastProgressSaveAt,
+                onResetPlaybackProgress: { progress.reset() },
                 showRemoteSheet: $showRemoteSheet,
                 onSaveCurrentPlaybackPosition: saveCurrentPlaybackPosition,
                 onDismiss: {
@@ -490,14 +482,13 @@ public struct TVDetailView: View {
 
     /// Save current playback for the history item
     private func saveCurrentPlaybackPosition() {
-        guard let timeInfo else { return }
+        guard let timeInfo = progress.timeInfo else { return }
         updateLastStoppedAt(with: timeInfo)
     }
 
     /// Clears the playback position when we change season, episode, or the display server
     private func clearPlaybackPosition() {
-        timeInfo = nil
-        lastProgressSaveAt = nil
+        progress.reset()
         currentHistory = nil
     }
 
@@ -529,38 +520,12 @@ public struct TVDetailView: View {
               currentHistory.season == season,
               currentHistory.episode == episode else { return }
 
-        timeInfo = info
+        progress.timeInfo = info
         let now = Date.now
         if info.currentTime > 0,
-           lastProgressSaveAt.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
+           progress.lastSaveAt.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
             updateLastStoppedAt(with: info)
-            lastProgressSaveAt = now
-        }
-    }
-
-    /// Log Related
-
-    func addNavigationLog(_ log: String) {
-        navigationLogs.append(log)
-
-        if navigationLogs.count > 200 {
-            navigationLogs.removeFirst(navigationLogs.count - 200)
-        }
-    }
-
-    func addVideoLog(_ log: String) {
-        videoFrameLogs.append(log)
-
-        if videoFrameLogs.count > 200 {
-            videoFrameLogs.removeFirst(videoFrameLogs.count - 200)
-        }
-    }
-
-    func addLog(_ log: String) {
-        iFrameLogs.append(log)
-
-        if iFrameLogs.count > 200 {
-            iFrameLogs.removeFirst(iFrameLogs.count - 200)
+            progress.lastSaveAt = now
         }
     }
 }
