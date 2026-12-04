@@ -59,7 +59,7 @@ struct MoviesAndTVShowsView: View {
     }
 
     var body: some View {
-        ScrollView {
+        ScrollView(.vertical, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 12) {
 
                 MoviesAndTVShowHeroView(contents: filteredResults)

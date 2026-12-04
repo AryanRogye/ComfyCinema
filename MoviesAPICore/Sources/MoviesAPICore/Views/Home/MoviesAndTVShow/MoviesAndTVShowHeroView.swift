@@ -83,7 +83,6 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
     private var shouldRunHero: Bool {
         let result = isWindowActive && isOnScreen && isAppeared
             && !contents.isEmpty && selectedIndex != nil
-        print("SHOULD RUN HERO: \(result)")
         return result
     }
 
