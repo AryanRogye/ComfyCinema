@@ -75,7 +75,7 @@ struct MostRecentProvider: TimelineProvider {
             return Timeline(entries: [], policy: .after(.now.addingTimeInterval(15 * 60)))
         }
         guard let history else {
-            return Timeline(entries: [], policy: .never)
+            return Timeline(entries: [], policy: .after(.now.addingTimeInterval(60 * 60)))
         }
 
         let image = try? await TMDBImageLoader.loadImage(from: history.posterPath)
@@ -95,9 +95,12 @@ struct MostRecentProvider: TimelineProvider {
             )
         )
 
+        // The app reloads this timeline on every history change; this is a
+        // fallback so the widget can't stay stale forever (e.g. iCloud sync
+        // pulling in history from another device while the app is closed).
         return Timeline(
             entries: [entry],
-            policy: .never
+            policy: .after(.now.addingTimeInterval(60 * 60))
         )
     }
 }

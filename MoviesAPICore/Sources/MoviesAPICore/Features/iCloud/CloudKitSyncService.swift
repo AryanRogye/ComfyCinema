@@ -42,7 +42,6 @@ public final class CloudKitSyncService {
     var pendingSyncs: Int = 0
 
     func addToHistoryThenSync(_ history: History) {
-        guard enabledCloudSave else { return }
         // A newer watch date supersedes a tombstone; keep the marker so older
         // copies on other devices cannot bring deleted progress back.
         syncSaveToCloud()
@@ -56,6 +55,9 @@ public final class CloudKitSyncService {
     }
 
     func syncSaveToCloud() {
+        // Local history changed: refresh widgets even when iCloud sync is
+        // off or fails. Deferred so a caller's delete/insert lands first.
+        refreshWidgets()
         guard enabledCloudSave else { return }
         Task {
             cloudQueue.enqueue {
@@ -75,7 +77,10 @@ public final class CloudKitSyncService {
         guard !isSyncing else { return }
 
         isSyncing = true
-        defer { isSyncing = false }
+        defer {
+            isSyncing = false
+            WidgetCenter.shared.reloadAllTimelines()
+        }
 
         let ctx = modelContainer.mainContext
 
@@ -104,7 +109,15 @@ public final class CloudKitSyncService {
             SettingLogs.shared.add("Synced to iCloud")
 #endif
         } while pendingSyncs > 0 && enabledCloudSave
-        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// The widget extension reads the shared store from disk, so unsaved
+    /// changes must be flushed before asking WidgetKit to reload.
+    private func refreshWidgets() {
+        Task { @MainActor in
+            try? modelContainer.mainContext.save()
+            WidgetCenter.shared.reloadTimelines(ofKind: "MostRecentWidget")
+        }
     }
 
     func removeFromHistoryDeleted(

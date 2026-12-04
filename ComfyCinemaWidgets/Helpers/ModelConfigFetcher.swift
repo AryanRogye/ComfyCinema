@@ -23,10 +23,14 @@ enum ModelConfigFetcher: Sendable {
             fatalError("AppGroup Empty")
         }
 
-        /// Load Schema
-        let schema = Schema(
-            versionedSchema: MoviesSchemaV3.self
-        )
+        /// Load Schema — must match the app's current schema exactly. The
+        /// widget shares the app's store, and opening it with an older
+        /// version means it can't read what the app writes.
+        #if os(macOS)
+        let schema = Schema(versionedSchema: current_macOS_schema)
+        #else
+        let schema = Schema(versionedSchema: current_iOS_schema)
+        #endif
 
         /// Load Config
         let configuration = ModelConfiguration(

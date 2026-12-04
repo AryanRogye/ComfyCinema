@@ -111,6 +111,7 @@ struct CastAndCrew: View {
                             }
                         }
                     }
+                    .padding(.horizontal, 8)
                 }
                 .frame(maxHeight: totalHeight)
                 .navigationDestination(item: $selectedPerson) { person in
