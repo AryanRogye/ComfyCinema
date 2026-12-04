@@ -23,14 +23,11 @@ enum CloudKitError: LocalizedError {
     }
 }
 
-@Observable
-@MainActor
-public final class CloudKitManager {
+public actor CloudKitManager {
 
     let identifier: String
     let container: CKContainer
     let database: CKDatabase
-    var resolveStatus: String?
 
     public init() throws {
         guard let identifier = Bundle.main.object(
@@ -91,23 +88,33 @@ extension CloudKitManager {
         }
     }
 
-    public func resolveHistory(from ctx: ModelContext) async throws -> [History] {
-        try await resolveHistory(from: ctx, localDeletions: [])
+    public func resolveHistory(
+        from ctx: ModelContext,
+        resolveStatusCompletionHandler: @escaping (String?) -> Void
+    ) async throws -> [History] {
+        try await resolveHistory(
+            from: ctx,
+            localDeletions: [],
+            resolveStatusCompletionHandler: resolveStatusCompletionHandler
+        )
     }
 
     func resolveHistory(
         from ctx: ModelContext,
-        localDeletions: [DeletedHistory]
+        localDeletions: [DeletedHistory],
+        resolveStatusCompletionHandler: @escaping (String?) -> Void
     ) async throws -> [History] {
-        defer { resolveStatus = nil }
+        defer {
+            resolveStatusCompletionHandler(nil)
+        }
         let currentHistory = try extractHistory(from: ctx)
-        resolveStatus = "Gathered Current History: \(currentHistory.count)"
+        resolveStatusCompletionHandler("Gathered Current History: \(currentHistory.count)")
 
         let cloudHistory = try await fetchAllHistoryRecords()
-        resolveStatus = "Gathered Cloud History: \(cloudHistory.count)"
+        resolveStatusCompletionHandler("Gathered Cloud History: \(cloudHistory.count)")
 
         let deletedHistory = try await fetchAllDeletedRecords()
-        resolveStatus = "Gathered Deleted Cloud History: \(deletedHistory.count)"
+        resolveStatusCompletionHandler("Gathered Deleted Cloud History: \(deletedHistory.count)")
 
         let mergedHistory = CloudHistoryResolver.resolve(
             from: currentHistory,
@@ -115,13 +122,13 @@ extension CloudKitManager {
             deleted: deletedHistory,
             localDeletions: localDeletions
         )
-        resolveStatus = "Merged History: \(mergedHistory.count)"
+        resolveStatusCompletionHandler("Merged History: \(mergedHistory.count)")
 
         let recordsToSave = try await CloudHistoryResolver.recordsToSave(
             merged: mergedHistory,
             existing: cloudHistory
         )
-        resolveStatus = "Resolved Records To Save: \(recordsToSave.count)"
+        resolveStatusCompletionHandler("Resolved Records To Save: \(recordsToSave.count)")
 
         guard !recordsToSave.isEmpty else {
             return mergedHistory
@@ -155,7 +162,10 @@ extension CloudKitManager {
                     throw error
                 }
 
-                saved = try await saveResolvingConflict(original)
+                saved = try await saveResolvingConflict(
+                    original,
+                    resolveStatusCompletionHandler: resolveStatusCompletionHandler
+                )
             }
 
             latestCloudRecords.removeAll {
@@ -176,7 +186,8 @@ extension CloudKitManager {
 
     private func saveResolvingConflict(
         _ record: CKRecord,
-        retriesRemaining: Int = 3
+        retriesRemaining: Int = 3,
+        resolveStatusCompletionHandler: @escaping (String?) -> Void
     ) async throws -> CKRecord {
         do {
             return try await database.save(record)
@@ -191,7 +202,7 @@ extension CloudKitManager {
                 throw error
             }
 
-            resolveStatus = "Saving conflict retry: \(retriesRemaining)"
+            resolveStatusCompletionHandler("Saving conflict retry: \(retriesRemaining)")
 
             // Server already has an equally recent or newer version.
             guard localDate > serverDate else {
@@ -205,7 +216,8 @@ extension CloudKitManager {
 
             return try await saveResolvingConflict(
                 server,
-                retriesRemaining: retriesRemaining - 1
+                retriesRemaining: retriesRemaining - 1,
+                resolveStatusCompletionHandler: resolveStatusCompletionHandler
             )
         }
     }

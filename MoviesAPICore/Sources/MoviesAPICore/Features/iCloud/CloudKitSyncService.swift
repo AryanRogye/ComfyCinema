@@ -20,9 +20,7 @@ public final class CloudKitSyncService {
     private var isSyncing: Bool = false
     private var cloudQueue = TaskQueue()
 
-    var resolveStatus: String? {
-        cloudKitManager.resolveStatus
-    }
+    var resolveStatus: String?
 
     var enabledCloudSave: Bool = Defaults[.enabledCloudSave] {
         didSet {
@@ -96,7 +94,10 @@ public final class CloudKitSyncService {
 
             let merged = try await cloudKitManager.resolveHistory(
                 from: ctx,
-                localDeletions: deletionStore.deletions
+                localDeletions: deletionStore.deletions,
+                resolveStatusCompletionHandler: { str in
+                    self.resolveStatus = str
+                }
             )
             let deleted: [DeletedHistory] = try await cloudKitManager.fetchAllDeletedRecords().compactMap {
                 return CloudRecordResolver.deletedHistory(from: $0)

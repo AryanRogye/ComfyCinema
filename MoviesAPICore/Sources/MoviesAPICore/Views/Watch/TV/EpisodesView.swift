@@ -132,7 +132,7 @@ private struct NewEpisodeRow: View {
         Group {
             if let posterPath = imagePath,
                let url = URL(
-                string: "https://image.tmdb.org/t/p/original\(posterPath)"
+                string: "https://image.tmdb.org/t/p/w300\(posterPath)"
                ) {
                 AsyncImage(url: url) { image in
                     image
@@ -141,8 +141,7 @@ private struct NewEpisodeRow: View {
                 } placeholder: {
                     ProgressView()
                 }
-                .aspectRatio(16 / 9, contentMode: .fit)
-                .frame(width: 120)
+                .frame(width: 120, height: 67.5)
                 .clipShape(.rect(cornerRadius: 8))
                 .contentShape(.rect)
                 .overlay {

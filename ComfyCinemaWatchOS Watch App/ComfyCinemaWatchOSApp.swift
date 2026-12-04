@@ -46,10 +46,10 @@ struct ComfyCinemaWatchOS_Watch_AppApp: App {
                 modelContainer: container,
                 cloudKitManager: try CloudKitManager()
             )
+            _ = WatchConnectivityManager.shared
         } catch {
             fatalError("Could not create model container: \(error)")
         }
-        let appRouter = AppRouter()
     }
 
 

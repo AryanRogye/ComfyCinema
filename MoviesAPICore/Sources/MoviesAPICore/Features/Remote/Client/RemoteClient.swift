@@ -8,6 +8,7 @@
 #if os(iOS)
 
 import Foundation
+import WatchConnectivity
 
 struct ConnectedServer {
     let server: ResolvedServer
@@ -94,6 +95,17 @@ final class RemoteClient {
         }
 
         UserDefaults.standard.set(data, forKey: Self.alwaysConnectKey)
+
+        if WCSession.default.activationState == .activated {
+            do {
+                try WCSession.default.updateApplicationContext([
+                    Self.alwaysConnectKey: data
+                ])
+            } catch {
+                print("Failed to sync server:", error)
+            }
+        }
+
         setAlwaysConnect()
     }
 
@@ -105,6 +117,11 @@ final class RemoteClient {
         }
 
         alwaysConnect = try? JSONDecoder().decode(StoredServer.self, from: data)
+
+        /// Update WatchOS To Use Always Connect
+        try? WCSession.default.updateApplicationContext([
+            Self.alwaysConnectKey: data
+        ])
     }
 }
 
