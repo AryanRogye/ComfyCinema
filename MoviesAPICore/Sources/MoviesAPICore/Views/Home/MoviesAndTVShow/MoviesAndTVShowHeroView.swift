@@ -9,6 +9,7 @@
 
 import SwiftUI
 
+// TODO: Make More Cleaner
 struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
 
     @Environment(TMDBManager.self) var tmdbManager
@@ -56,6 +57,36 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
     @State private var resolvingMedia: Media?
     @State private var searchResult: KTSearchResult?
     @State private var goToDetail: Bool = false
+
+
+    @State private var nextHeroTask: Task<Void, Never>?
+    @State private var heroStartDate = Date()
+    @State private var heroDuration: TimeInterval = 10
+    /// Progress of the current hero, so it can pause and resume mid-way.
+    @State private var heroRun = HeroRun()
+    /// When the current running stretch began (nil while paused).
+    @State private var heroSegmentStart: Date?
+
+    @State private var isOnScreen = true
+    @State private var isAppeared = false
+
+    #if os(macOS)
+    @Environment(\.controlActiveState) private var controlActiveState
+    private var isWindowActive: Bool { controlActiveState != .inactive }
+    #else
+    @Environment(\.scenePhase) private var scenePhase
+    private var isWindowActive: Bool { scenePhase == .active }
+    #endif
+
+    /// The carousel only advances (and the indicator only animates) while
+    /// the window is active and the hero is actually visible.
+    private var shouldRunHero: Bool {
+        let result = isWindowActive && isOnScreen && isAppeared
+            && !contents.isEmpty && selectedIndex != nil
+        print("SHOULD RUN HERO: \(result)")
+        return result
+    }
+
 
     @State private var error: String?
     @State private var showError: Bool = false
@@ -259,7 +290,7 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
                                 )
                                 .overlay(alignment: .leading) {
                                     if activeIndex == index {
-                                        HeroProgressIndicator(duration: heroDuration)
+                                        HeroProgressIndicator(duration: heroDuration, run: heroRun)
                                             .id(heroStartDate)
                                     }
                                 }
@@ -284,11 +315,31 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
                 WatchDetailView(result: searchResult)
             }
         }
+        .onScrollVisibilityChange(threshold: 0.1) { visible in
+            isOnScreen = visible
+        }
+        #if os(macOS)
+        // macOS NavigationStack doesn't call onDisappear on the root when a view
+        // is pushed (it just detaches it from the window), so check AppKit.
+        .onWindowVisibilityChange { visible in
+            isAppeared = visible
+        }
+        #else
+        .onAppear {
+            isAppeared = true
+        }
+        #endif
         .onDisappear {
-            nextHeroTask?.cancel()
+            #if !os(macOS)
+            isAppeared = false
+            #endif
+            resolveTask?.cancel()
+        }
+        .onChange(of: shouldRunHero) { _, run in
+            run ? resumeHero() : pauseHero()
         }
         .onChange(of: selectedIndex) { _, newValue in
-            nextHeroView()
+            startNewHero()
         }
         .onChange(of: contents) { _, newValue in
             guard !contents.isEmpty else { return }
@@ -296,17 +347,27 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
         }
     }
 
-    @State private var nextHeroTask: Task<Void, Never>?
-    @State private var heroStartDate = Date()
-    @State private var heroDuration: TimeInterval = 10
-
-    private func nextHeroView() {
+    /// A new hero is showing: restart its progress from zero.
+    private func startNewHero() {
         nextHeroTask?.cancel()
-
+        nextHeroTask = nil
+        heroSegmentStart = nil
         heroStartDate = .now
+        heroRun = HeroRun()
+        if shouldRunHero { resumeHero() }
+    }
 
+    /// Continue the current hero from where it was paused.
+    private func resumeHero() {
+        guard !heroRun.isRunning else { return }
+
+        let remaining = max(heroDuration - heroRun.elapsed, 0)
+        heroSegmentStart = .now
+        heroRun.isRunning = true
+
+        nextHeroTask?.cancel()
         nextHeroTask = Task {
-            try? await Task.sleep(for: .seconds(10))
+            try? await Task.sleep(for: .seconds(remaining))
 
             guard !Task.isCancelled,
                   let selectedIndex,
@@ -316,6 +377,21 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
                 self.selectedIndex = (selectedIndex + 1) % contents.count
             }
         }
+    }
+
+    /// Stop the timer and freeze the indicator at its current progress.
+    private func pauseHero() {
+        guard heroRun.isRunning else { return }
+
+        nextHeroTask?.cancel()
+        nextHeroTask = nil
+
+        let segment = heroSegmentStart.map { Date.now.timeIntervalSince($0) } ?? 0
+        heroSegmentStart = nil
+        heroRun = HeroRun(
+            elapsed: min(heroRun.elapsed + segment, heroDuration),
+            isRunning: false
+        )
     }
 
     private func resolve(_ result: Media) {
@@ -373,25 +449,75 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
     }
 }
 
-struct HeroProgressIndicator: View {
-    let duration: TimeInterval
+private struct HeroRun: Equatable {
+    /// Seconds of progress already shown before the current running stretch.
+    var elapsed: TimeInterval = 0
+    var isRunning = false
+}
 
-    @State private var progress: CGFloat = 0
+private struct HeroProgressIndicator: View {
+    let duration: TimeInterval
+    let run: HeroRun
+
+    @State private var progress: CGFloat
+
+    init(duration: TimeInterval, run: HeroRun) {
+        self.duration = duration
+        self.run = run
+        _progress = State(initialValue: Self.fraction(run.elapsed, of: duration))
+    }
 
     var body: some View {
         Capsule()
             .fill(.white)
             .frame(width: 20, height: 10)
-            .scaleEffect(
-                x: 0.5 + progress * 0.5,
-                y: 1,
-                anchor: .leading
-            )
-            .onAppear {
-                withAnimation(.linear(duration: duration)) {
-                    progress = 1
-                }
+            .modifier(HeroProgressShader(progress: progress))
+            .onAppear { apply(run) }
+            .onChange(of: run) { _, run in apply(run) }
+    }
+
+    private func apply(_ run: HeroRun) {
+        if run.isRunning {
+            // Animate the rest of the way at the original speed.
+            withAnimation(.linear(duration: max(duration - run.elapsed, 0))) {
+                progress = 1
             }
+        } else {
+            // Setting the value without animation stops the running one, so
+            // SwiftUI does no per-frame work while paused.
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                progress = Self.fraction(run.elapsed, of: duration)
+            }
+        }
+    }
+
+    private static func fraction(_ elapsed: TimeInterval, of duration: TimeInterval) -> CGFloat {
+        guard duration > 0 else { return 1 }
+        return CGFloat(min(max(elapsed / duration, 0), 1))
+    }
+}
+
+/// Feeds the animated `progress` value into the `heroProgress` Metal shader.
+private struct HeroProgressShader: ViewModifier, Animatable {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let progress = Float(progress)
+        return content.visualEffect { content, proxy in
+            content.colorEffect(
+                ShaderLibrary.bundle(.module).heroProgress(
+                    .float2(proxy.size),
+                    .float(progress)
+                )
+            )
+        }
     }
 }
 
