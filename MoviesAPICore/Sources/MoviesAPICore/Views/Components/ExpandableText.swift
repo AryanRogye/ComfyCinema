@@ -30,7 +30,9 @@ struct ExpandableText<ForegroundStlye: ShapeStyle>: View {
     private let lessURL = URL(string: "expandable-text://less")!
 
     var body: some View {
-        Text(displayString ?? AttributedString(text))
+        // Match the collapsed summary while waiting for its measured width.
+        Text(displayString ?? baseAttributedString(text))
+            .lineLimit(displayString == nil ? collapsedLines : nil)
             .foregroundStyle(foregroundStyle)
             .frame(maxWidth: .infinity, alignment: .leading)
             .onChange(of: text) {

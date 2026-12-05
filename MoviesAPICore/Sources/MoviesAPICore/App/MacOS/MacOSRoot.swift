@@ -47,6 +47,17 @@ struct MacOSRoot: View {
     @AppStorage("showingSidebar")
     private var showingSidebar: Bool = true
 
+    private var years: [Int] {
+        if let tmdbManager {
+            return Set(tmdbManager.searchResults.compactMap(\.year)).sorted(by: >)
+        } else {
+            return []
+        }
+    }
+
+    @State private var yearSelected: Int?
+    @State private var mediaType: KTMediaType?
+
     var body: some View {
         ZStack {
             if let tmdbManager, let liveTVManager, hasShownCloudSavePrompt {
@@ -96,8 +107,21 @@ struct MacOSRoot: View {
                             case .searchResults:
                                 ScrollView {
                                     SearchResultsView(
-                                        searchResults: tmdbManager.searchResults
+                                        searchResults: tmdbManager.searchResults,
+                                        yearSelected: $yearSelected,
+                                        mediaType: $mediaType
                                     )
+                                    .padding(.top, 50)
+                                }
+                                .toolbar {
+                                    ToolbarSpacer(.flexible)
+                                    ToolbarItem(placement: .primaryAction) {
+                                        SearchFilterView(
+                                            years: years,
+                                            yearSelected: $yearSelected,
+                                            mediaType: $mediaType
+                                        )
+                                    }
                                 }
                             }
                         }

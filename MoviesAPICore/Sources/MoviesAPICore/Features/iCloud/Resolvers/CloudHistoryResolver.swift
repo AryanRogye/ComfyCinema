@@ -8,133 +8,115 @@
 import CloudKit
 import MoviesAPIData
 
+struct HistorySyncKey: Hashable {
+    let resultId: Int
+    let mediaType: HistoryMediaType
+    let season: Int?
+    let episode: Int?
+
+    init(resultId: Int, mediaType: HistoryMediaType, season: Int?, episode: Int?) {
+        self.resultId = resultId
+        self.mediaType = mediaType
+        self.season = mediaType == .episode ? season : nil
+        self.episode = mediaType == .episode ? episode : nil
+    }
+
+    init(_ history: History) {
+        self.init(
+            resultId: history.resultId,
+            mediaType: history.mediaType,
+            season: history.season,
+            episode: history.episode
+        )
+    }
+}
+
 enum CloudHistoryResolver {
 
-    /// Function resolves current history from records
-    /// stored in iCloud making sure to avoid the deleted records
+    /// Merge watch history in its original order, consuming the first cloud match
+    /// for each local item and filtering deletions by their latest timestamp.
     public static func resolve(
         from history: [History],
         with records: [CKRecord],
         deleted: [CKRecord] = [],
         localDeletions: [DeletedHistory] = []
     ) -> [History] {
-
-        /// Convert records to `[History]`
-        var storedHistory: [History] = records.compactMap {
-            CloudRecordResolver.history(from: $0)
+        let storedHistory = records.compactMap(CloudRecordResolver.history(from:))
+        var storedByKey: [HistorySyncKey: [Int]] = [:]
+        for index in storedHistory.indices.reversed() {
+            storedByKey[HistorySyncKey(storedHistory[index]), default: []].append(index)
         }
 
-        var updatedHistory: [History] = []
+        var merged: [History] = []
+        merged.reserveCapacity(max(history.count, storedHistory.count))
+        var consumedIDs: Set<UUID> = []
 
-        for history in history {
-            /// Check to see if the storedHistory contains the same resultId and the mediaType
-            if let stored = storedHistory.first(where: { stored in
-
-                /// Skip if resultID or mediaType doesnt match
-                guard stored.resultId == history.resultId, stored.mediaType == history.mediaType else {
-                    return false
+        for local in history {
+            let key = HistorySyncKey(local)
+            var match: History?
+            while let index = storedByKey[key]?.popLast() {
+                let stored = storedHistory[index]
+                if consumedIDs.insert(stored.id).inserted {
+                    match = stored
+                    break
                 }
+            }
 
-                /// Handle each media type seperately
-                switch history.mediaType {
-                case .movie:
-                    /// Movie doesnt need any extra checks
-                    return true
-
-                case .episode:
-                    /// Episodes need to match seasons and episodes
-                    return stored.season == history.season &&
-                    stored.episode == history.episode
-                }
-            }) {
-                /// Keep the most recently edited history, including playback progress.
-                if history.syncDate > stored.syncDate {
-                    updatedHistory.append(history)
-                } else {
-                    updatedHistory.append(stored)
-                }
-                storedHistory.removeAll(where: { $0.id == stored.id })
+            if let match, match.syncDate >= local.syncDate {
+                merged.append(match)
             } else {
-                /// does not match in here
-                updatedHistory.append(history)
+                merged.append(local)
             }
         }
 
-        for history in storedHistory {
-            updatedHistory.append(history)
+        merged.append(contentsOf: storedHistory.filter { !consumedIDs.contains($0.id) })
+
+        let deletionDates = DeletedHistory.latestDates(
+            for: deleted.compactMap(CloudRecordResolver.deletedHistory(from:)) + localDeletions
+        )
+        if !deletionDates.isEmpty {
+            merged.removeAll { history in
+                guard let deletedAt = deletionDates[HistorySyncKey(history)] else { return false }
+                return history.syncDate <= deletedAt
+            }
         }
 
-        let deletions = deleted.compactMap(CloudRecordResolver.deletedHistory(from:)) + localDeletions
-        updatedHistory.removeAll { history in
-            deletions.contains { $0.matches(history) && history.syncDate <= $0.deletedAt }
-        }
-
-        return updatedHistory
+        return merged
     }
 
-    /// Function returns updated CKRecords, if any history in merged is inside of existing
-    /// we will update
     static func recordsToSave(
         merged: [History],
         existing: [CKRecord]
     ) async throws -> [CKRecord] {
+        var existingByKey: [HistorySyncKey: (record: CKRecord, syncDate: Date)] = [:]
+        for record in existing {
+            guard let history = CloudRecordResolver.history(from: record) else { continue }
+            let key = HistorySyncKey(history)
+            if existingByKey[key] == nil {
+                existingByKey[key] = (record, history.syncDate)
+            }
+        }
 
         var recordsToSave: [CKRecord] = []
-
         for history in merged {
-            /// see if history exists in stored iCloud history
-            let existingRecord = existing.first { record in
-                guard let stored = CloudRecordResolver.history(from: record) else {
-                    return false
-                }
+            let key = HistorySyncKey(history)
+            if let existing = existingByKey[key] {
+                let syncDate = history.syncDate
+                guard existing.syncDate < syncDate else { continue }
 
-                return matches(history, stored)
-            }
+                // Update the existing record, preserving its ID and change tag.
+                existing.record["watchedAt"] = history.watchedAt
+                existing.record["updatedAt"] = syncDate
+                existing.record["lastStoppedAt"] = history.lastStoppedAt.map { NSNumber(value: $0) }
 
-            if let existingRecord {
-                /// Create a `History` based off stored
-                guard let stored = CloudRecordResolver.history(from: existingRecord) else {
-                    continue
-                }
-
-                /// Cloud already has the latest version.
-                if stored.syncDate >= history.syncDate {
-                    continue
-                }
-
-                /// Update the existing record, preserving its ID/change tag.
-                existingRecord["watchedAt"] = history.watchedAt
-                existingRecord["updatedAt"] = history.syncDate
-                existingRecord["lastStoppedAt"] =
-                history.lastStoppedAt.map { NSNumber(value: $0) }
-
-                recordsToSave.append(existingRecord)
-
+                existingByKey[key] = (existing.record, syncDate)
+                recordsToSave.append(existing.record)
             } else {
-                // No corresponding CloudKit record exists.
-                let record = try await CloudRecordResolver.createHistoryRecord(
-                    basedOn: history
-                )
-
+                let record = try await CloudRecordResolver.createHistoryRecord(basedOn: history)
                 recordsToSave.append(record)
             }
         }
 
         return recordsToSave
-    }
-
-    static func matches(_ lhs: History, _ rhs: History) -> Bool {
-        guard lhs.resultId == rhs.resultId,
-              lhs.mediaType == rhs.mediaType else {
-            return false
-        }
-
-        switch lhs.mediaType {
-        case .movie:
-            return true
-        case .episode:
-            return lhs.season == rhs.season &&
-            lhs.episode == rhs.episode
-        }
     }
 }

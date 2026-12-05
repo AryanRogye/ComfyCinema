@@ -126,12 +126,12 @@ public final class CloudKitSyncService {
         in ctx: ModelContext
     ) throws {
 
+        guard !deleted.isEmpty else { return }
+        let deletionDates = DeletedHistory.latestDates(for: deleted)
         let history = try ctx.fetch(FetchDescriptor<History>())
-        for history in history {
-            if deleted.contains(where: {
-                $0.matches(history) && history.syncDate <= $0.deletedAt
-            }) {
-                ctx.delete(history)
+        for item in history {
+            if let deletedAt = deletionDates[HistorySyncKey(item)], item.syncDate <= deletedAt {
+                ctx.delete(item)
             }
         }
         try ctx.save()
@@ -143,23 +143,13 @@ public final class CloudKitSyncService {
         in ctx: ModelContext
     ) throws {
         let existing = try ctx.fetch(FetchDescriptor<History>())
+        let existingByKey = Dictionary(
+            existing.map { (HistorySyncKey($0), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         for incoming in merged {
-            let match = existing.first { local in
-                guard local.resultId == incoming.resultId,
-                      local.mediaType == incoming.mediaType else {
-                    return false
-                }
-
-                if local.mediaType == .episode {
-                    return local.season == incoming.season &&
-                    local.episode == incoming.episode
-                }
-
-                return true
-            }
-
-            if let match {
+            if let match = existingByKey[HistorySyncKey(incoming)] {
                 // Preserve local edits made while CloudKit was awaiting a response.
                 guard incoming.syncDate > match.syncDate else { continue }
 

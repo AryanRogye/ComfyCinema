@@ -1,0 +1,35 @@
+//
+//  SearchFilterView.swift
+//  MoviesAPICore
+//
+//  Created by Aryan Rogye on 12/5/26.
+//
+
+import SwiftUI
+
+struct SearchFilterView: View {
+
+    let years: [Int]
+    @Binding var yearSelected: Int?
+    @Binding var mediaType: KTMediaType?
+
+    var body: some View {
+        Menu("Filter", systemImage: "line.3.horizontal.decrease") {
+            Picker("Media Type", selection: $mediaType) {
+                Text("All Media").tag(KTMediaType?.none)
+                ForEach(KTMediaType.entries, id: \.self) { mediaType in
+                    Text(mediaType.rawValue.capitalized).tag(KTMediaType?.some(mediaType))
+                }
+            }
+            .pickerStyle(.menu)
+
+            Picker("Date", selection: $yearSelected) {
+                Text("All Years").tag(Int?.none)
+                ForEach(years, id: \.self) { year in
+                    Text(String(year)).tag(Int?.some(year))
+                }
+            }
+            .pickerStyle(.menu)
+        }
+    }
+}
