@@ -25,7 +25,6 @@ struct MovieDetailToolbar: ToolbarContent {
     @Binding var showRemoteSheet: Bool
 #endif
 #if os(macOS)
-    @Binding var window: NSWindow?
     @Binding var reloadID: UUID
     @Bindable var webViewModel: EmbeddedMovieViewModel
 #endif
@@ -83,12 +82,6 @@ struct MovieDetailToolbar: ToolbarContent {
                 if movieUrl != nil {
                     screenshotter.stop()
                     self.movieUrl = nil
-#if os(macOS)
-                    if let window {
-                        let frame = window.frame
-                        window.setFrame(NSRect(x: frame.minX, y: frame.maxY - 860, width: 850, height: 860), display: true)
-                    }
-#endif
                 } else {
                     onDismiss()
                 }

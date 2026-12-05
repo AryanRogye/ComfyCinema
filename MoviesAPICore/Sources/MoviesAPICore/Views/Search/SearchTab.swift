@@ -26,6 +26,13 @@ public struct SearchTab: View {
 
     public init() {}
 
+    private var years: [Int] {
+        Set(tmdbManager.searchResults.compactMap(\.year)).sorted(by: >)
+    }
+
+    @State private var yearSelected: Int?
+    @State private var mediaType: KTMediaType?
+
     /// All saved queries when `searchText` is empty, otherwise only those whose text contains it.
     private var filteredSearchQueries: [MoviesAPIData.SearchQuery] {
         let text = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -46,7 +53,11 @@ public struct SearchTab: View {
                 ContentUnavailableView.search
             }
             else if didSubmit {
-                SearchResultsView(searchResults: tmdbManager.searchResults) {
+                SearchResultsView(
+                    searchResults: tmdbManager.searchResults,
+                    yearSelected: $yearSelected,
+                    mediaType: $mediaType
+                ) {
                     focused = false
                 }
             } else if filteredSearchQueries.isEmpty {
@@ -77,6 +88,17 @@ public struct SearchTab: View {
         }
         .onDisappear {
             focused = false
+        }
+        .toolbar {
+            if didSubmit {
+                ToolbarItem(placement: .primaryAction) {
+                    SearchFilterView(
+                        years: years,
+                        yearSelected: $yearSelected,
+                        mediaType: $mediaType
+                    )
+                }
+            }
         }
     }
 

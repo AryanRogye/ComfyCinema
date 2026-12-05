@@ -50,6 +50,7 @@ struct MovieCollectionView: View {
                     }
                     .clipShape(.rect(cornerRadius: 12))
                 }
+                .buttonStyle(.plain)
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity)
@@ -92,7 +93,7 @@ struct MovieCollectionView: View {
     private func backdrop(path: String?) -> some View {
         ZStack {
             if let path,
-               let url = URL(string: "https://image.tmdb.org/t/p/w780\(path)") {
+               let url = URL(string: "https://image.tmdb.org/t/p/original\(path)") {
                 AsyncImage(url: url) { image in
                     image
                         .resizable()

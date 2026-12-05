@@ -71,10 +71,6 @@ public struct MovieDetailView: View {
     @State private var screenshotter = EmbeddedMovieScreenshoter()
     @State private var currentHistory: History?
 
-#if os(macOS)
-    @State private var window: NSWindow?
-#endif
-
     private var titleLineLimit: Int {
         if let title = result.title {
             title.count <= 25 ? 1 : 2
@@ -204,22 +200,21 @@ public struct MovieDetailView: View {
                     switch optionSelected {
                     case .collection:
                         MovieCollectionView(movieInfo: movieInfo)
+                            .padding(.bottom, 8)
                     case .moreLikeThis:
                         MovieMoreLikeThis(result: result)
+                            .padding(.bottom, 8)
                     case .castAndCrew:
                         CastAndCrew(credits: credits, mediaType: result.mediaType)
+                            .padding(.bottom, 8)
                     case .ratingsAndReviews:
                         RatingsAndReviews(result: result, type: .tv)
+                            .padding(.bottom, 8)
                     }
                 }
             }
             .scrollIndicators(.hidden)
         }
-#if os(macOS)
-        .resizeWindow(width: 850, height: 860) { window in
-            self.window = window
-        }
-#endif
         .navigationBarBackButtonHidden()
         .frame(maxWidth: .infinity)
         .task {
@@ -262,7 +257,6 @@ public struct MovieDetailView: View {
                 collectionName: $collectionName,
                 collectionResultToAdd: $collectionResultToAdd,
                 displayServer: $displayServer,
-                window: $window,
                 reloadID: $reloadID,
                 webViewModel: webviewModel,
                 screenshotter: screenshotter,

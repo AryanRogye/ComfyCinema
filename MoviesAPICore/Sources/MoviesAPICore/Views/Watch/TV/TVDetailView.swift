@@ -205,12 +205,16 @@ public struct TVDetailView: View {
                             selectedSeasonNumber: $selectedSeasonNumber,
                             isLoadingSeason: isLoadingSeason
                         )
+                        .padding(.bottom, 8)
                     case .moreLikeThis:
                         TVMoreLikeThis(result: result)
+                            .padding(.bottom, 8)
                     case .castAndCrew:
                         CastAndCrew(credits: credits, mediaType: result.mediaType)
+                            .padding(.bottom, 8)
                     case .ratingsAndReviews:
                         RatingsAndReviews(result: result, type: .tv)
+                            .padding(.bottom, 8)
                     }
                 }
             }
