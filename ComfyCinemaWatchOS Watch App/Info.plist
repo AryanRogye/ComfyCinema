@@ -23,6 +23,12 @@
         <string>_comfycinema._tcp</string>
     </array>
 
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSAllowsLocalNetworking</key>
+        <true/>
+    </dict>
+
     <!-- URL Type -->
     <key>CFBundleURLTypes</key>
     <array>

@@ -79,15 +79,32 @@ struct RemoteDevicesView: View {
             RemoteDeviceDetailView(server: item) {
                 connect(item: item)
             } alwaysConnectSelected: {
-                remoteClient.setAlwaysConnect(to: item)
+                remoteClient.saveAlwaysConnectServer(to: item)
                 connect(item: item)
             }
             .presentationDetents([.medium])
         }
     }
     private func connect(item: ResolvedServer) {
+
+        guard let hostname = item.hostname else {
+            self.error = "HostName Isnt Set"
+            self.showError = true
+            return
+        }
+
+        guard let port = item.port else {
+            self.error = "Port Isnt Set"
+            self.showError = true
+            return
+        }
+
         do {
-            try remoteClient.connect(to: item)
+            try remoteClient.connect(
+                name: item.service.name,
+                hostname: hostname,
+                port: port
+            )
         } catch {
             self.error = error.localizedDescription
             self.showError = true

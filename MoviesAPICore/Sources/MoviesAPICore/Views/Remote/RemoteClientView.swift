@@ -117,7 +117,7 @@ struct RemoteClientView: View {
                 .frame(width: 76, height: 48)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(connected.server.service.name)
+                Text(connected.name)
                     .font(.headline)
                     .foregroundStyle(.white)
                     .lineLimit(1)

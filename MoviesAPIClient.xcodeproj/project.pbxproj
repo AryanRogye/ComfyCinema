@@ -692,7 +692,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9B5B542C30A2494200415510 /* Config.xcconfig */;
 			buildSettings = {
-				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "ComfyCinemaWatchOS Watch App/ComfyCinemaWatchOS Watch App.entitlements";
@@ -700,6 +699,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = B9P888266K;
 				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "ComfyCinemaWatchOS Watch App/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ComfyCinemaWatchOS;
@@ -730,7 +730,6 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9B5B542C30A2494200415510 /* Config.xcconfig */;
 			buildSettings = {
-				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "ComfyCinemaWatchOS Watch App/ComfyCinemaWatchOS Watch App.entitlements";
@@ -738,6 +737,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = B9P888266K;
 				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "ComfyCinemaWatchOS Watch App/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ComfyCinemaWatchOS;

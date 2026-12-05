@@ -53,7 +53,7 @@ let package = Package(
                 .product(
                     name: "SwiftUIIntrospect",
                     package: "swiftui-introspect",
-                    condition: .when(platforms: [.iOS])
+                    condition: .when(platforms: [.iOS, .macOS])
                 ),
                 .product(name: "Defaults", package: "Defaults"),
                 .product(name: "MoviesAPIData", package: "MoviesAPIData"),

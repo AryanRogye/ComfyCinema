@@ -28,25 +28,40 @@ public struct WatchRoot: View {
     @State private var error: String?
     @State private var showError: Bool = false
 
-    @State private var selectedTab: TabID = .home
+    @AppStorage("SelectedTab") private var selectedTab: TabID = .home
+
+    @AppStorage("TabOrdering") private var tabs: [TabID] = [
+        .home,
+        .history,
+        .remote,
+        .settings,
+        .search
+    ]
 
     public var body: some View {
         ZStack {
             if let tmdbManager {
                 TabView(selection: $selectedTab) {
-                    Tab(value: .home) {
-                        Text("Home View")
-                    }
-                    Tab(value: .history) {
-                        Text("History View")
-                    }
-                    Tab(value: .settings) {
-                        Text("Settings View")
-                    }
-                    Tab(value: .search) {
-                        Text("Search View")
+                    ForEach(tabs, id: \.self) { tab in
+                        Tab(value: tab) {
+                            switch tab {
+                            case .home:
+                                WatchHomeView()
+                            case .history:
+                                WatchHistoryView()
+                            case .remote:
+                                WatchRemoteView()
+                            case .settings:
+                                WatchSettingsView()
+                            case .search:
+                                WatchSearchView()
+                            default:
+                                EmptyView()
+                            }
+                        }
                     }
                 }
+                .environment(tmdbManager)
             } else if !hasShownCloudSavePrompt {
                 CloudSavePrompt(cloudKitSync: cloudKitSync)
             } else {

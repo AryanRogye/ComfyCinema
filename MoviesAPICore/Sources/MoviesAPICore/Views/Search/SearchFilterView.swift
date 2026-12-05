@@ -5,6 +5,8 @@
 //  Created by Aryan Rogye on 12/5/26.
 //
 
+#if os(iOS) || os(macOS)
+
 import SwiftUI
 
 struct SearchFilterView: View {
@@ -33,3 +35,5 @@ struct SearchFilterView: View {
         }
     }
 }
+
+#endif

@@ -5,18 +5,27 @@
 //  Created by Aryan Rogye on 11/16/26.
 //
 
-#if os(iOS)
+#if os(iOS) || os(watchOS)
 
 import Foundation
 import WatchConnectivity
 
 struct ConnectedServer {
-    let server: ResolvedServer
+    let name: String
+    let hostname: String
+    let port: Int
     let url: URL
+
+    public func matches(with stored: StoredServer) -> Bool {
+        return name == stored.name &&
+        hostname == stored.hostname &&
+        port == stored.port
+    }
 }
 
 struct StoredServer: Codable {
     let name: String
+    let ip: String
     let hostname: String
     let port: Int
 }
@@ -50,42 +59,77 @@ enum RemoteClientError: LocalizedError {
 @Observable
 @MainActor
 final class RemoteClient {
+
+    #if os(watchOS)
+    public static let shared = RemoteClient()
+    #endif
+
+    #if os(iOS)
+
+    /// You can only resolve a server on iOS
     let remoteServerResolver = RemoteServerResolver()
 
-    private(set) var connectedServer: ConnectedServer?
-    private(set) var error: Error?
-
+    /// You can only discover devices on iOS
     var discoveredDevices: [ResolvedServer] {
         return remoteServerResolver.discoveredDevices
     }
 
-    private var alwaysConnect: StoredServer?
+    #endif
 
+    /// Error
+    private(set) var error: Error?
+
+    private(set) var connectedServer: ConnectedServer?
+    private(set) var alwaysConnect: StoredServer?
+
+    /// Key For Always Connected Server
     static let alwaysConnectKey = "alwaysConnectResolvedServer"
 
+    #if os(iOS)
     init() {
-        setAlwaysConnect()
+        loadAlwaysConnectServer()
         observeDevices()
     }
+    #elseif os(watchOS)
+    private init() {
+        loadAlwaysConnectServer()
+        if let alwaysConnect {
+            try? self.connect(
+                name: alwaysConnect.name,
+                hostname: alwaysConnect.ip,
+                port: alwaysConnect.port
+            )
+        }
+    }
+    #endif
 
-    public func connect(to server: ResolvedServer) throws {
-        guard let hostname = server.hostname,
-              let port = server.port,
-              let url = URL(string: "http://\(hostname):\(port)/")
-        else {
+    public func connect(
+        name: String,
+        hostname: String,
+        port: Int
+    ) throws {
+        guard let url = URL(string: "http://\(hostname):\(port)/") else {
             throw URLError(.badURL)
         }
 
-        connectedServer = ConnectedServer(server: server, url: url)
+        connectedServer = ConnectedServer(
+            name: name,
+            hostname: hostname,
+            port: port,
+            url: url
+        )
         sendHealthRequest()
         sendJustJoined()
     }
 
-    public func setAlwaysConnect(to server: ResolvedServer) {
+    #if os(iOS)
+    public func saveAlwaysConnectServer(to server: ResolvedServer) {
         guard let hostname = server.hostname else { return }
         guard let port = server.port else { return }
+        guard let ip = server.service.ipAddresses.first else { return }
         let storedServer = StoredServer(
             name: server.service.name,
+            ip: ip,
             hostname: hostname,
             port: port
         )
@@ -95,7 +139,10 @@ final class RemoteClient {
         }
 
         UserDefaults.standard.set(data, forKey: Self.alwaysConnectKey)
+        loadAlwaysConnectServer()
+    }
 
+    private func syncAlwaysConnectToWatch(_ data: Data) {
         if WCSession.default.activationState == .activated {
             do {
                 try WCSession.default.updateApplicationContext([
@@ -105,11 +152,10 @@ final class RemoteClient {
                 print("Failed to sync server:", error)
             }
         }
-
-        setAlwaysConnect()
     }
+    #endif
 
-    private func setAlwaysConnect() {
+    private func loadAlwaysConnectServer() {
         guard let data = UserDefaults.standard.data(
             forKey: Self.alwaysConnectKey
         ) else {
@@ -117,14 +163,14 @@ final class RemoteClient {
         }
 
         alwaysConnect = try? JSONDecoder().decode(StoredServer.self, from: data)
-
-        /// Update WatchOS To Use Always Connect
-        try? WCSession.default.updateApplicationContext([
-            Self.alwaysConnectKey: data
-        ])
+        #if os(iOS)
+        syncAlwaysConnectToWatch(data)
+        #endif
     }
 }
 
+#if os(iOS)
+// MARK: - Observation
 extension RemoteClient {
     public func observeDevices() {
         withObservationTracking {
@@ -132,21 +178,35 @@ extension RemoteClient {
         } onChange: { [weak self] in
             guard let self else { return }
             DispatchQueue.main.async {
-                if let alwaysConnect = self.alwaysConnect,
-                   self.connectedServer?.server.matches(with: alwaysConnect) != true {
-                    for device in self.discoveredDevices {
-                        if device.matches(with: alwaysConnect) {
-                            try? self.connect(to: device)
-                            break
+
+                /// If always connected is set
+                if let alwaysConnect = self.alwaysConnect {
+
+                    /// Make sure that the current connected server isnt already the alwaysConnect, cuz we're already connected!
+                    let currentConnectedServerIsAlwaysConnected = self.connectedServer?.matches(with: alwaysConnect) ?? false
+                    if !currentConnectedServerIsAlwaysConnected {
+
+                        /// See if any devices in the discovered match with the alwaysConnected set
+                        for device in self.discoveredDevices {
+                            if device.matches(with: alwaysConnect),
+                               let port = device.port, let hostname = device.hostname {
+                                try? self.connect(
+                                    name: device.service.name,
+                                    hostname: hostname,
+                                    port: port
+                                )
+                                break
+                            }
                         }
+
                     }
+                    self.observeDevices()
                 }
-                self.observeDevices()
             }
         }
-
     }
 }
+#endif
 
 extension RemoteClient {
 

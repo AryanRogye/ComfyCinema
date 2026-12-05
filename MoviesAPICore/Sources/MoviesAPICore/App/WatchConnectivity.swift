@@ -27,6 +27,20 @@ public final class WatchConnectivityManager: NSObject, WCSessionDelegate {
 
     }
 
+#if os(watchOS)
+    @MainActor
+    public func session(
+        _ session: WCSession,
+        didReceiveApplicationContext applicationContext: [String: Any]
+    ) {
+        guard let data = applicationContext[RemoteClient.alwaysConnectKey] as? Data else {
+            return
+        }
+
+        UserDefaults.standard.set(data, forKey: RemoteClient.alwaysConnectKey)
+    }
+#endif
+
 #if os(iOS)
     public func sessionDidBecomeInactive(
         _ session: WCSession
