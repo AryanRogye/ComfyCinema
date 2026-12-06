@@ -27,6 +27,9 @@ struct WatchRemoteClientView: View {
     @State private var seconds: String = ""
     @FocusState private var isSeekFocused: Bool
 
+    /// Display Server Related
+    @State private var currentServer: KTDisplayServer?
+
     private let secondaryTextColor = Color.white.opacity(0.6)
     private let controlFill = Color.white.opacity(0.07)
 
@@ -38,7 +41,15 @@ struct WatchRemoteClientView: View {
                 secondaryTextColor: secondaryTextColor
             )
             playbackControls
+            nextEpisodeView
+            lastEpisodeView
             seekRow
+            displayServerRow
+                .padding(.horizontal)
+                .padding(.bottom, 32)
+        }
+        .task(id: remoteClient.connectedServer?.url) {
+            await refreshDisplayServer()
         }
     }
 
@@ -65,7 +76,7 @@ struct WatchRemoteClientView: View {
                         .font(.system(size: 26, weight: .semibold))
                         .foregroundStyle(.black)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 64)
+                        .frame(height: 54)
                         .background(Color.yellow, in: .rect(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(RemotePressStyle())
@@ -137,7 +148,44 @@ struct WatchRemoteClientView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .remoteSurface(padding: 8)
+    }
+
+    private var displayServerRow: some View {
+        Picker("Display Server", selection: Binding<KTDisplayServer?>(
+            get: { currentServer },
+            set: { setDisplayServer($0) }
+        )) {
+            ForEach(KTDisplayServer.entries, id: \.self) { server in
+                if currentServer == server {
+                    Label(server.rawValue, systemImage: "checkmark")
+                        .tag(server)
+                } else {
+                    Text(server.rawValue)
+                        .tag(server)
+                }
+            }
+        }
+        .pickerStyle(.navigationLink)
+    }
+
+    private var nextEpisodeView: some View {
+        SwipeAction(
+            label: "Next Episode",
+            timeToHold: 2,
+            onFinish: {
+                run { try await remoteClient.sendPlayNextEpisode() }
+            }
+        )
+    }
+
+    private var lastEpisodeView: some View {
+        SwipeAction(
+            label: "Last Episode",
+            timeToHold: 2,
+            onFinish: {
+                run { try await remoteClient.sendPlayLastEpisode() }
+            }
+        )
     }
 
     private func skipButton(
@@ -150,7 +198,7 @@ struct WatchRemoteClientView: View {
                 .font(.system(size: 22, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 64)
+                .frame(height: 54)
                 .background(controlFill, in: .rect(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(RemotePressStyle())
@@ -174,7 +222,7 @@ struct WatchRemoteClientView: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
-            .frame(height: 64)
+            .frame(height: 54)
             .background(controlFill, in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(RemotePressStyle())
@@ -205,6 +253,27 @@ struct WatchRemoteClientView: View {
     private func run(_ action: @escaping @MainActor () async throws -> Void) {
         WKInterfaceDevice.current().play(.click)
         sendAction(action)
+    }
+
+    private func refreshDisplayServer() async {
+        guard remoteClient.connectedServer != nil else {
+            currentServer = nil
+            return
+        }
+        do {
+            let server = try await remoteClient.getServer()
+            if !Task.isCancelled { currentServer = server }
+        } catch {
+            if !Task.isCancelled { self.error = error.localizedDescription }
+        }
+    }
+
+    private func setDisplayServer(_ server: KTDisplayServer?) {
+        guard let server else { return }
+        run {
+            try await remoteClient.setServer(entry: server)
+            currentServer = server
+        }
     }
 
     private func sendAction(_ action: @escaping @MainActor () async throws -> Void) {

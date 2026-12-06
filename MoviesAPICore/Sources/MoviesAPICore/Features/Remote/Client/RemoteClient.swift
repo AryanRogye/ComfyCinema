@@ -224,6 +224,14 @@ extension RemoteClient {
         try await sendPlayerAction(path: "remote/player/play")
     }
 
+    public func sendPlayNextEpisode() async throws {
+        try await sendPlayerAction(path: "remote/player/nextEpisode")
+    }
+
+    public func sendPlayLastEpisode() async throws {
+        try await sendPlayerAction(path: "remote/player/lastEpisode")
+    }
+
     public func sendFullscreen() async throws {
         try await sendPlayerAction(path: "remote/player/fullscreen/enter")
     }

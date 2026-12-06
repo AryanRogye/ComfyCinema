@@ -62,6 +62,7 @@ public struct TVDetailView: View {
 
     @State private var tvShow: KTTVShow?
     @State private var selectedSeasonNumber: Int? = nil
+    @State private var pendingEpisodeNumber: Int? = nil
     @State private var selectedEpisodeNumber: Int? = nil
 
     @State private var loadSeasonTask: Task<Void, Never>?
@@ -325,7 +326,8 @@ public struct TVDetailView: View {
                 tvUrl = nil
                 selectedEpisode = nil
                 selectedEpisodeNumber = nil
-                loadSeason(season: newValue)
+                loadSeason(season: newValue, pickingEpisode: pendingEpisodeNumber)
+                pendingEpisodeNumber = nil
             }
         }
         /// If we pick a episode number, we clear out any web values so the view is clear
@@ -360,10 +362,21 @@ public struct TVDetailView: View {
                     return self.displayServer
                 }
             )
+            remoteServer.attachEpisodeFunctions(
+                onNextEpisode: {
+                    loadNextEpisode()
+                },
+                onLastEpisode: {
+                    loadLastEpisode()
+                }
+            )
         }
         .onChange(of: webviewModel.webView, initial: true) { _, webView in
             guard let webView else {
-                remoteServer.clearClosures(avoidingKTDisplayServer: true)
+                remoteServer.clearClosures(
+                    avoidingKTDisplayServer: true,
+                    avoidingEpisodeFunctions: true
+                )
                 return
             }
             remoteServer.attachWebViewFunctions(webView)
@@ -406,6 +419,77 @@ public struct TVDetailView: View {
                 self.showError = true
             }
         }
+    }
+
+    private func loadNextEpisode() {
+        guard let seasonInfo = seasonInfo else { return }
+        guard let selectedEpisode = selectedEpisode else { return }
+
+        guard let index = seasonInfo.episodes.firstIndex(
+            where: { $0.episodeNumber == selectedEpisode.episodeNumber }
+        ) else {
+            return
+        }
+
+        let nextIndex = index + 1
+
+        guard seasonInfo.episodes.indices.contains(nextIndex) else {
+            /// this means that there is a new season we should be trying to play
+            playNextSeason()
+            return
+        }
+        self.selectedEpisode = seasonInfo.episodes[nextIndex]
+    }
+
+    private func loadLastEpisode() {
+        guard let seasonInfo = seasonInfo else { return }
+        guard let selectedEpisode = selectedEpisode else { return }
+
+        guard let index = seasonInfo.episodes.firstIndex(
+            where: { $0.episodeNumber == selectedEpisode.episodeNumber }
+        ) else {
+            return
+        }
+
+        let previousIndex = index - 1
+
+        guard seasonInfo.episodes.indices.contains(previousIndex) else {
+            /// this means that there is a new season we should be trying to play
+            playLastSeason()
+            return
+        }
+
+        self.selectedEpisode = seasonInfo.episodes[previousIndex]
+    }
+
+    private func playLastSeason() {
+        guard let tvShow, let selectedSeasonNumber else { return }
+
+        let lastSeason = tvShow.seasons
+            .filter {
+                Int($0.seasonNumber) < selectedSeasonNumber &&
+                /// don't fall back into "Specials" (season 0)
+                $0.seasonNumber > 0 &&
+                $0.episodeCount > 0
+            }
+            .max { $0.seasonNumber < $1.seasonNumber }
+
+        guard let lastSeason else { return }
+        pendingEpisodeNumber = Int(lastSeason.episodeCount)
+        self.selectedSeasonNumber = Int(lastSeason.seasonNumber)
+    }
+
+    private func playNextSeason() {
+        guard let tvShow, let selectedSeasonNumber else { return }
+
+        let nextSeason = tvShow.seasons
+            .filter { Int($0.seasonNumber) > selectedSeasonNumber && $0.episodeCount > 0 }
+            .min { $0.seasonNumber < $1.seasonNumber }
+
+        guard let nextSeason else { return }   // last season: nothing to play next
+
+        pendingEpisodeNumber = 1
+        self.selectedSeasonNumber = Int(nextSeason.seasonNumber)
     }
 
     /// Function loads a TV Show based on a season and episode number

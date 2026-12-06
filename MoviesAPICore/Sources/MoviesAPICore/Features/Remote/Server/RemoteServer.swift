@@ -34,6 +34,8 @@ final class RemoteServer: NSObject, NetServiceDelegate {
     @MainActor var onSeek: (@MainActor (Double) async throws -> Void)?
     @MainActor var onSetServer: (@MainActor (KTDisplayServer) async throws -> Void)?
     @MainActor var onGetServer: (@MainActor () async throws -> KTDisplayServer)?
+    @MainActor var onNextEpisode: (@MainActor () async throws -> Void)?
+    @MainActor var onLastEpisode: (@MainActor () async throws -> Void)?
     @MainActor var onClientConnected: (@MainActor () async throws -> Void)?
     @MainActor var onBackPlayer: (@MainActor () async throws -> Void)?
 
@@ -174,7 +176,8 @@ final class RemoteServer: NSObject, NetServiceDelegate {
 extension RemoteServer {
     @MainActor
     public func clearClosures(
-        avoidingKTDisplayServer: Bool = false
+        avoidingKTDisplayServer: Bool = false,
+        avoidingEpisodeFunctions: Bool = false
     ) {
         onPlay = nil
         onPause = nil
@@ -188,6 +191,19 @@ extension RemoteServer {
             onGetServer = nil
             onBackPlayer = nil
         }
+        if !avoidingEpisodeFunctions {
+            self.onNextEpisode = nil
+            self.onLastEpisode = nil
+        }
+    }
+
+    @MainActor
+    public func attachEpisodeFunctions(
+        onNextEpisode: @MainActor @escaping () -> Void,
+        onLastEpisode: @MainActor @escaping () -> Void
+    ) {
+        self.onNextEpisode = onNextEpisode
+        self.onLastEpisode = onLastEpisode
     }
 
     @MainActor
@@ -283,6 +299,27 @@ extension RemoteServer {
 }
 
 extension RemoteServer {
+
+    @MainActor
+    private func performNextEpisode() async throws -> String {
+        guard let action = onNextEpisode else {
+            throw HTTPError(.serviceUnavailable, message: "Next Episode action unavailable")
+        }
+
+        try await action()
+        return "Next Episode action requested"
+    }
+
+    @MainActor
+    private func performLastEpisode() async throws -> String {
+        guard let action = onLastEpisode else {
+            throw HTTPError(.serviceUnavailable, message: "Last Episode action unavailable")
+        }
+
+        try await action()
+        return "Last Episode action requested"
+    }
+
     @MainActor
     private func performPlayAction() async throws -> String {
         guard let action = onPlay else {
@@ -427,6 +464,20 @@ extension RemoteServer {
                 throw HTTPError(.serviceUnavailable, message: "Pause action unavailable")
             }
             return try await self.performPauseAction()
+        }
+
+        router.post("/remote/player/nextEpisode") { [weak self] _, _ in
+            guard let self = self else {
+                throw HTTPError(.serviceUnavailable, message: "Next episode action unavailable")
+            }
+            return try await self.performNextEpisode()
+        }
+
+        router.post("/remote/player/lastEpisode") { [weak self] _, _ in
+            guard let self = self else {
+                throw HTTPError(.serviceUnavailable, message: "Last episode action unavailable")
+            }
+            return try await self.performLastEpisode()
         }
 
         router.post("/remote/player/fullscreen/enter") { [weak self] _, _ in

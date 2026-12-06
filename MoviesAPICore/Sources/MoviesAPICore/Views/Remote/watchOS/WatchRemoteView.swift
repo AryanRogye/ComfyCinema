@@ -23,7 +23,7 @@ struct WatchRemoteView: View {
     var body: some View {
         if let alwaysConnect {
             if remoteClient.connectedServer != nil {
-                ScrollView {
+                ScrollView(.vertical, showsIndicators: false) {
                     WatchRemoteClientView()
                 }
             } else {
