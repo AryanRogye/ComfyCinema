@@ -25,6 +25,10 @@ struct ShowAllHistoryForItemView: View {
         }
     }
 
+    private var hours: Double {
+        matchingHistory.compactMap(\.lastStoppedAt).reduce(0, +) / 3600
+    }
+
     private var lastWatched: Date? {
         matchingHistory.first?.watchedAt
     }
@@ -37,10 +41,10 @@ struct ShowAllHistoryForItemView: View {
                     /// show summary here
                     VStack(alignment: .leading, spacing: 16) {
                         HStack(spacing: 12) {
-                            summaryStat(
-                                title: "History Entries",
-                                value: "\(matchingHistory.count)",
-                                icon: "clock.arrow.circlepath"
+                            summaryTimeStat(
+                                title: "Watch Time",
+                                value: hours,
+                                icon: "timer"
                             )
 
                             summaryStat(
@@ -94,6 +98,32 @@ struct ShowAllHistoryForItemView: View {
         }
     }
 
+    private func summaryTimeStat(
+        title: String,
+        value: Double,
+        icon: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(title, systemImage: icon)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(value, format: .number.precision(.fractionLength(0...1)))
+                    .font(.largeTitle.weight(.semibold))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                Text("Hours")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 50)
+        .padding(16)
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
+    }
+
     private func summaryStat(
         title: String,
         value: String,
@@ -109,6 +139,7 @@ struct ShowAllHistoryForItemView: View {
                 .contentTransition(.numericText())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 50)
         .padding(16)
         .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 16))
     }

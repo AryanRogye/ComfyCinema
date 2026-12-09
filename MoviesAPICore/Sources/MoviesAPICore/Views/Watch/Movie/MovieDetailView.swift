@@ -358,7 +358,7 @@ public struct MovieDetailView: View {
 
                 currentHistory = history
                 modelContext.insert(history)
-                cloudKitSyncService.addToHistoryThenSync(history)
+                cloudKitSyncService.syncSaveToCloud()
             }
 
             playbackSession.startMovie(result: result, url: url)

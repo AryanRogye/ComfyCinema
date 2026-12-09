@@ -250,6 +250,24 @@ public struct HistoryView: View {
 #elseif os(iOS)
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
+                    if cloudKitSyncService.isSyncing { return }
+                    Task {
+                        do {
+                            try await cloudKitSyncService.saveToCloud()
+                        } catch {
+                            self.error = error.localizedDescription
+                            self.showError = true
+                        }
+                    }
+                } label: {
+                    if cloudKitSyncService.isSyncing {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "icloud")
+                    }
+                }
+
+                Button {
                     showStats = true
                 } label: {
                     Image(systemName: "chart.bar.xaxis")

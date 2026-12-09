@@ -13,6 +13,7 @@ struct SearchTextField: View {
     var focused: FocusState<Bool>.Binding
     let showXMark: Bool
     let onSubmit: () -> Void
+    let clearResults: () -> Void
 
     var body: some View {
         GlassEffectContainer {
@@ -60,6 +61,7 @@ struct SearchTextField: View {
             } else {
                 focused.wrappedValue = false
             }
+            clearResults()
         } label: {
             Image(systemName: "xmark.circle.fill")
                 .foregroundStyle(.secondary)

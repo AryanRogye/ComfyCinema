@@ -134,16 +134,29 @@ extension CloudKitManager {
             return mergedHistory
         }
 
-        let results = try await database.modifyRecords(
-            saving: recordsToSave,
-            deleting: [],
-            savePolicy: .ifServerRecordUnchanged,
-            atomically: false
-        )
+        // CloudKit rejects requests with more than 400 items (CKError.limitExceeded),
+        // so upload in batches. Stay under the cap to leave room for the size limit too.
+        let batchSize = 300
+        var saveResults: [CKRecord.ID: Result<CKRecord, Error>] = [:]
+
+        for start in stride(from: 0, to: recordsToSave.count, by: batchSize) {
+            let batch = Array(recordsToSave[start..<min(start + batchSize, recordsToSave.count)])
+            resolveStatusCompletionHandler(
+                "Uploading \(start + batch.count)/\(recordsToSave.count)"
+            )
+
+            let results = try await database.modifyRecords(
+                saving: batch,
+                deleting: [],
+                savePolicy: .ifServerRecordUnchanged,
+                atomically: false
+            )
+            saveResults.merge(results.saveResults) { _, new in new }
+        }
 
         var latestCloudRecords = cloudHistory
 
-        for (_, result) in results.saveResults {
+        for (_, result) in saveResults {
             let saved: CKRecord
 
             switch result {

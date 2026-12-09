@@ -46,7 +46,8 @@ public struct SearchTab: View {
                 searchText: $searchText,
                 focused: $focused,
                 showXMark: focused || !tmdbManager.searchResults.isEmpty,
-                onSubmit: submit
+                onSubmit: submit,
+                clearResults: tmdbManager.clearSearchResults
             )
 
             if tmdbManager.searchResults.isEmpty && didSubmit {
@@ -126,7 +127,7 @@ public struct SearchTab: View {
                     return
                 }
                 modelContext.insert(MoviesAPIData.SearchQuery(query: query))
-
+                try? modelContext.save()
             } catch {
                 self.error = error.localizedDescription
                 self.showError = true
@@ -157,6 +158,8 @@ struct RecentSearchQueries: View {
                                 .truncationMode(.tail)
                                 .frame(maxWidth: .infinity, alignment: .leading)
 
+                            Spacer()
+
                             if let date = query.date {
                                 dateView(date)
                             }
@@ -164,17 +167,12 @@ struct RecentSearchQueries: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-
-                    Button {
-                        modelContext.delete(query)
-                    } label: {
-                        Image(systemName: "xmark")
-                            .foregroundStyle(.secondary)
-                            .font(.caption.weight(.semibold))
-                            .frame(width: 32, height: 32)
-                            .contentShape(Rectangle())
+                    .contextMenu {
+                        Button("Delete", role: .destructive) {
+                            modelContext.delete(query)
+                            try? modelContext.save()
+                        }
                     }
-                    .buttonStyle(.plain)
                 }
                 .frame(minHeight: 44)
                 .padding(.horizontal)

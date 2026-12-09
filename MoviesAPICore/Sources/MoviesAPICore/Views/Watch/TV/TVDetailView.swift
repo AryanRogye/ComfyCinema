@@ -573,7 +573,7 @@ public struct TVDetailView: View {
             )
             currentHistory = history
             modelContext.insert(history)
-            cloudKitSyncService.addToHistoryThenSync(history)
+            cloudKitSyncService.syncSaveToCloud()
         }
     }
 

@@ -17,7 +17,7 @@ public final class CloudKitSyncService {
     private let cloudKitManager: CloudKitManager
     private let deletionStore: HistoryDeletionStore
 
-    private var isSyncing: Bool = false
+    private(set) var isSyncing: Bool = false
     private var cloudQueue = TaskQueue()
 
     var resolveStatus: String?
@@ -39,15 +39,7 @@ public final class CloudKitSyncService {
 
     var pendingSyncs: Int = 0
 
-    func addToHistoryThenSync(_ history: History) {
-        // A newer watch date supersedes a tombstone; keep the marker so older
-        // copies on other devices cannot bring deleted progress back.
-        syncSaveToCloud()
-    }
-
     func didJustDeleteHistory(_ history: History) {
-        // Snapshot before the caller deletes the SwiftData object. Record even
-        // with sync disabled so enabling it later preserves the deletion.
         deletionStore.record(DeletedHistory(history: history))
         syncSaveToCloud()
     }
