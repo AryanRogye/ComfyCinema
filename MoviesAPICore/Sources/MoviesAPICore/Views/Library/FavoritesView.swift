@@ -64,7 +64,7 @@ struct FavoritesView: View {
     @State private var isResolving: Bool = false
 
     var body: some View {
-        ScrollView(.horizontal) {
+        ScrollView(.horizontal, showsIndicators: false) {
             LazyHGrid(rows: rows,spacing: 12) {
                 ForEach(filteredFavorites, id: \.id) { favorite in
                     FavoriteRow(

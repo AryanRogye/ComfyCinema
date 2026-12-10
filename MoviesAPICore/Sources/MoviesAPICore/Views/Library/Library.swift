@@ -64,10 +64,21 @@ public struct Library: View {
             }
             .padding(.bottom)
         }
+#if os(macOS)
         .navigationTitle("Library")
+#endif
         .toolbar {
 #if os(macOS)
             ToolbarSpacer(.flexible)
+#elseif os(iOS)
+            ToolbarItem(placement: .topBarLeading) {
+                Text("Library")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .fixedSize()
+                    .frame(minWidth: 100, alignment: .leading)
+            }
+            .sharedBackgroundVisibility(.hidden)
 #endif
 
             ToolbarItem(placement: .primaryAction) {

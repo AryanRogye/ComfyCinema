@@ -5,6 +5,7 @@
 //  Created by Aryan Rogye on 11/3/26.
 //
 
+#if os(iOS)
 import AppIntents
 import SwiftData
 import MoviesAPIData
@@ -161,4 +162,5 @@ struct ContentHistoryIntent: AppIntent {
         }
     }
 }
+#endif
 #endif

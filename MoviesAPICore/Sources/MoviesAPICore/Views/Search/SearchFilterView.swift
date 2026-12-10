@@ -16,7 +16,7 @@ struct SearchFilterView: View {
     @Binding var mediaType: KTMediaType?
 
     var body: some View {
-        Menu("Filter", systemImage: "line.3.horizontal.decrease") {
+        Menu {
             Picker("Media Type", selection: $mediaType) {
                 Text("All Media").tag(KTMediaType?.none)
                 ForEach(KTMediaType.entries, id: \.self) { mediaType in
@@ -32,7 +32,14 @@ struct SearchFilterView: View {
                 }
             }
             .pickerStyle(.menu)
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 20, height: 30)
         }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
     }
 }
 

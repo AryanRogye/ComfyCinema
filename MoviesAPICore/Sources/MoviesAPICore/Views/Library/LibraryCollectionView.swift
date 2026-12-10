@@ -42,7 +42,7 @@ struct LibraryCollectionView: View {
     @State private var isResolving: Bool = false
 
     var body: some View {
-        ScrollView(.horizontal) {
+        ScrollView(.horizontal, showsIndicators: false) {
             LazyHGrid(rows: rows,spacing: 12) {
                 ForEach(collection, id: \.id) { collection in
                     NavigationLink {

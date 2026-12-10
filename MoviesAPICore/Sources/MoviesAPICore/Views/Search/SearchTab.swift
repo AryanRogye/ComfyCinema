@@ -40,20 +40,16 @@ public struct SearchTab: View {
         return searchQueries.filter { $0.query.localizedCaseInsensitiveContains(text) }
     }
 
+    @State private var expandProgress: CGFloat = 0
+    @State private var isExpanded: Bool = false
+
+    private var animation: Animation = .bouncy(duration: 0.4, extraBounce: 0)
+
     public var body: some View {
         ScrollView {
-            SearchTextField(
-                searchText: $searchText,
-                focused: $focused,
-                showXMark: focused || !tmdbManager.searchResults.isEmpty,
-                onSubmit: submit,
-                clearResults: tmdbManager.clearSearchResults
-            )
-
             if tmdbManager.searchResults.isEmpty && didSubmit {
                 ContentUnavailableView.search
-            }
-            else if didSubmit {
+            } else if didSubmit {
                 SearchResultsView(
                     searchResults: tmdbManager.searchResults,
                     yearSelected: $yearSelected,
@@ -61,20 +57,91 @@ public struct SearchTab: View {
                 ) {
                     focused = false
                 }
-            } else if filteredSearchQueries.isEmpty {
-                ContentUnavailableView(
-                    "No Recent Searches",
-                    systemImage: "clock",
-                    description: Text("Your searches will show up here.")
-                )
             } else {
-                RecentSearchQueries(queries: filteredSearchQueries) { query in
-                    searchText = query
-                    submit()
+                ContentUnavailableView(
+                    "Find your next watch",
+                    systemImage: "play.rectangle",
+                    description: Text("Search for a movie or TV show by title.")
+                )
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+            }
+        }
+        .pullDownGesture(allowOverScroll: true) { state, translation, velocity in
+            let distance: CGFloat = 200
+            let progress = max(min(translation.y / distance, 1), 0)
+            let springProgress = min(max(translation.y - distance, 0) / 720, 1) * 0.2
+            let velocityProgress = max(min((velocity.y / 10) / distance, 1), 0)
+
+            if state == .began || state == .changed {
+                expandProgress = progress + springProgress
+            } else {
+                withAnimation(animation) {
+                    if (progress + velocityProgress) > 0.5 {
+                        expandProgress = 1
+                        isExpanded = true
+                    } else {
+                        expandProgress = 0
+                        isExpanded = false
+                    }
                 }
             }
         }
-        .navigationTitle("Search")
+        .compositingGroup()
+        .blur(radius: expandProgress * 12)
+        .overlay {
+            Rectangle()
+                .foregroundStyle(.clear)
+                .contentShape(.rect)
+                .onTapGesture {
+                    withAnimation(animation) {
+                        expandProgress = 0
+                        isExpanded = false
+                    }
+                }
+                .allowsHitTesting(isExpanded)
+        }
+        .safeAreaBar(edge: .top, spacing: 0) {
+            SearchTopArea(
+                isDisabled: !didSubmit,
+                years: years,
+                expandProgress: expandProgress,
+                yearSelected: $yearSelected,
+                mediaType: $mediaType
+            )
+        }
+        .overlay(alignment: .top) {
+            ExpandableSearchBar(
+                searchText: $searchText,
+                focused: $focused,
+                progress: $expandProgress,
+                isExpanded: $isExpanded,
+                showXMark: focused || !tmdbManager.searchResults.isEmpty,
+                onSubmit: submit,
+                clearResults: tmdbManager.clearSearchResults
+            ) {
+                RecentSearchQueries(queries: filteredSearchQueries) { query in
+                    searchText = query
+                    submit()
+                    withAnimation(animation) {
+                        expandProgress = 0
+                        isExpanded = false
+                    }
+                }
+            }
+            .padding(.top, 10)
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Text("Search")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .fixedSize()
+                    .frame(minWidth: 100, alignment: .leading)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
+        .scrollEdgeEffectStyle(.hard, for: .top)
         .onChange(of: searchText) { _, newValue in
             didSubmit = false
         }
@@ -89,17 +156,6 @@ public struct SearchTab: View {
         }
         .onDisappear {
             focused = false
-        }
-        .toolbar {
-            if didSubmit {
-                ToolbarItem(placement: .primaryAction) {
-                    SearchFilterView(
-                        years: years,
-                        yearSelected: $yearSelected,
-                        mediaType: $mediaType
-                    )
-                }
-            }
         }
     }
 
@@ -136,85 +192,143 @@ public struct SearchTab: View {
     }
 }
 
-struct RecentSearchQueries: View {
+struct ExpandableSearchBar<Content: View>: View {
 
-    @Environment(\.modelContext) private var modelContext
-    let queries: [MoviesAPIData.SearchQuery]
-    let onSubmit: (String) -> Void
+    @Binding var searchText: String
+    var focused: FocusState<Bool>.Binding
+    @Binding var progress: CGFloat
+    @Binding var isExpanded: Bool
+    let showXMark: Bool
+    let onSubmit: () -> Void
+    let clearResults: () -> Void
+    @ViewBuilder var content: Content
 
+    private let contentHeight: CGFloat = 290
+    private let searchBarHeight: CGFloat = 45
+    private var animation: Animation = .bouncy(duration: 0.4, extraBounce: 0)
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(queries.enumerated()), id: \.element.id) { index, query in
-                HStack {
-                    Button {
-                        onSubmit(query.query)
-                    } label: {
-                        HStack {
-                            Text(query.query)
-                                .foregroundStyle(.primary)
-                                .font(.body.weight(.semibold))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
-                                .frame(maxWidth: .infinity, alignment: .leading)
 
-                            Spacer()
+        let height: CGFloat = searchBarHeight + (contentHeight - searchBarHeight) * progress
+        let radius = min(30, height / 2)
 
-                            if let date = query.date {
-                                dateView(date)
-                            }
+        ScrollView {
+            LazyVStack(spacing: 6) {
+                content
+            }
+            .opacity(isExpanded ? 1 : 0)
+        }
+        .safeAreaBar(edge: .top, spacing: 0) {
+            SearchBar()
+        }
+        .scrollIndicators(.hidden)
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .frame(height: height)
+        .allowsHitTesting(isExpanded)
+        .overlay {
+            if !isExpanded {
+                Rectangle()
+                    .foregroundStyle(.clear)
+                    .contentShape(.rect)
+                    .onTapGesture {
+                        withAnimation(animation) {
+                            progress = 1
+                            isExpanded = true
                         }
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        Button("Delete", role: .destructive) {
-                            modelContext.delete(query)
-                            try? modelContext.save()
-                        }
-                    }
-                }
-                .frame(minHeight: 44)
-                .padding(.horizontal)
+            }
+        }
+        .clipShape(.rect(cornerRadius: radius, style: .continuous))
+        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: radius, style: .continuous))
+        .padding(.trailing, 60 * (1 - progress))
+        .padding(.horizontal, 15)
+        .geometryGroup()
+    }
 
-                if index < queries.count - 1 {
-                    Divider()
-                        .padding(.leading)
-                }
+    @ContentBuilder
+    private func SearchBar() -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(
+                    .secondary.opacity(focused.wrappedValue ? 1 : 0.5)
+                )
+                .font(.body.weight(.medium))
+                .scaleEffect(focused.wrappedValue ? 1.08 : 1.0)
+                .symbolEffect(.pulse, value: focused.wrappedValue)
+                .animation(.snappy(duration: 0.25), value: focused.wrappedValue)
+
+            TextField(
+                "Search Movies, TV, and People",
+                text: $searchText,
+                prompt: Text("Search Movies, TV, and People")
+                    .foregroundStyle(.secondary)
+                    .font(.body.weight(.medium))
+            )
+            .focused(focused)
+            .submitLabel(.search)
+            .onSubmit { onSubmit() }
+
+            if showXMark {
+                xmark
+            }
+        }
+        .padding(.horizontal, 15)
+        .frame(height: searchBarHeight)
+        .padding(.top, 5 * progress)
+        .onChange(of: isExpanded) { oldValue, newValue in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+                focused.wrappedValue = newValue
             }
         }
     }
 
-    private func dateView(_ date: Date) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-
-            let seconds = max(0, Int(context.date.timeIntervalSince(date)))
-            let minutes = seconds / 60
-            let hours = minutes / 60
-
-            let calendar = Calendar.current
-
-            let days = calendar.dateComponents(
-                [.day],
-                from: calendar.startOfDay(for: date),
-                to: calendar.startOfDay(for: context.date)
-            ).day ?? 0
-
-            Group {
-                if days >= 1 {
-                    Text("\(days)d ago")
-                } else if hours >= 1 {
-                    Text("\(hours)h ago")
-                } else if minutes >= 1 {
-                    Text("\(minutes)m ago")
-                } else {
-                    Text("\(seconds)s ago")
-                }
+    private var xmark: some View {
+        Button {
+            if !searchText.isEmpty {
+                searchText = ""
+            } else {
+                focused.wrappedValue = false
             }
-            .contentTransition(.numericText())
-            .animation(.snappy, value: seconds)
+            clearResults()
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .foregroundStyle(.secondary.opacity(0.6))
+                .imageScale(.medium)
+                .frame(width: 40, height: 40, alignment: .trailing)
+                .symbolEffect(.bounce, value: showXMark)
         }
+        .buttonStyle(.plain)
+        .transition(.scale(scale: 0.7).combined(with: .opacity))
+    }
 
+}
+
+struct SearchTopArea: View {
+
+    let isDisabled: Bool
+    let years: [Int]
+    let expandProgress: CGFloat
+    @Binding var yearSelected: Int?
+    @Binding var mediaType: KTMediaType?
+
+    var body: some View {
+        HStack {
+            Spacer()
+
+            SearchFilterView(
+                years: years,
+                yearSelected: $yearSelected,
+                mediaType: $mediaType
+            )
+            .disabled(isDisabled)
+        }
+        .buttonStyle(.glass)
+        .compositingGroup()
+        .opacity(1 - expandProgress)
+        .blur(radius: 5 * expandProgress)
+        .padding(.horizontal, 15)
+        .frame(height: 45)
+        .padding(.vertical, 10)
     }
 }
 

@@ -80,12 +80,6 @@ public struct HistoryView: View {
                         /// search view
                         historySearchView
 
-                        Text("History")
-                            .font(.title3.weight(.bold))
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal)
-                            .padding(.top, 6)
-
                         ForEach(filteredHistory, id: \.id) { item in
                             let swipeBinding = Binding(
                                 get: { swipedHistory[item.id] ?? false },
@@ -243,11 +237,22 @@ public struct HistoryView: View {
                 }
             }
         }
+#if os(macOS)
         .navigationTitle("History")
+#endif
         .toolbar {
 #if os(macOS)
             ToolbarSpacer(.flexible)
 #elseif os(iOS)
+            ToolbarItem(placement: .topBarLeading) {
+                Text("History")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                    .fixedSize()
+                    .frame(minWidth: 100, alignment: .leading)
+            }
+            .sharedBackgroundVisibility(.hidden)
+
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     if cloudKitSyncService.isSyncing { return }

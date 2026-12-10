@@ -12,6 +12,8 @@ import Defaults
 @MainActor
 public final class DefaultsManager {
 
+    public init() {}
+
     #if os(iOS)
     public var useCustomTabIcons: Bool = Defaults[.useCustomTabIcons] {
         didSet {
