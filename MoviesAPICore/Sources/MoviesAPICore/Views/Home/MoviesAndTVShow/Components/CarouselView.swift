@@ -26,34 +26,47 @@ struct CarouselView<Content: View>: View {
                             let isLast = index == collection.count - 1
 
                             ZStack {
+                                /// Render the page wider than the screen by `movement` on
+                                /// each side, and do the parallax shift *inside* the clip.
+                                /// The page always fills edge to edge; nothing is inset or
+                                /// left for a mirrored blur to fill (that's what made the
+                                /// image look like a faded strip on narrow screens).
                                 subView
-                                    .frame(width: size.width, height: size.height)
-                                    .clipped()
-                                    .backgroundExtensionEffect()
-                                    .safeAreaPadding(.horizontal, movement + 10)
-                                    .mask {
-                                        Rectangle()
-                                            .ignoresSafeArea()
+                                    .frame(width: size.width + movement * 2, height: size.height)
+                                    .visualEffect { [movement] content, proxy in
+                                        /// Layout frame of the oversized view starts `movement` left of the page.
+                                        let pageMinX = proxy.frame(
+                                            in: .scrollView(axis: .horizontal)
+                                        ).minX + movement
+
+                                        let movementProgress = max(
+                                            min(pageMinX / size.width, 1), -1
+                                        )
+
+                                        return content
+                                            .offset(x: movement * movementProgress)
                                     }
                             }
-                            .id(index)
                             .frame(width: size.width, height: size.height)
+                            .clipped()
+                            /// Only fills real safe areas now (status bar, Duo sidebar).
+                            .backgroundExtensionEffect()
+                            .mask {
+                                Rectangle()
+                                    .ignoresSafeArea()
+                            }
+                            .id(index)
                             .compositingGroup()
-                            .visualEffect { [movement] content, proxy in
+                            .visualEffect { content, proxy in
                                 let minX = proxy.frame(
                                     in: .scrollView(axis: .horizontal)
                                 ).minX
-
-                                let movementProgress = max(
-                                    min(minX / size.width, 1), -1
-                                )
 
                                 let fade = isLast ? 0 :
                                 max(min(-minX / size.width, 1), 0)
 
                                 return content
                                     .offset(x: -minX)
-                                    .offset(x: movement * movementProgress)
                                     .opacity(1 - fade)
                             }
                             .zIndex(Double(-index))
@@ -63,7 +76,11 @@ struct CarouselView<Content: View>: View {
                 .scrollTargetLayout()
             }
             .scrollPosition(id: $selectedIndex)
-            .scrollTargetBehavior(.paging)
+            /// Snap to the real page frames, not to multiples of the width.
+            /// After a width change (Duo hinge, sidebar appearing) the LazyHStack
+            /// keeps stale size estimates, so `.paging` lands a few points off a
+            /// page and the fade lets the neighbouring image bleed through.
+            .scrollTargetBehavior(.viewAligned(limitBehavior: .always))
             .scrollIndicators(.hidden)
             .onScrollGeometryChange(for: CGFloat.self) {
                 $0.contentOffset.x + $0.contentInsets.leading
@@ -72,5 +89,8 @@ struct CarouselView<Content: View>: View {
                 scrollProgress(max(newValue / size.width, 0))
             }
         }
+        /// Let the pages run under the Duo / iPad sidebar instead of stopping at it.
+        /// (The scroll view clips to its own bounds, so nothing drawn past them shows.)
+        .ignoresSafeArea(edges: .horizontal)
     }
 }

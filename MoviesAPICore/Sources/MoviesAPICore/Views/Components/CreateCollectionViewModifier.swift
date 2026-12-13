@@ -45,7 +45,9 @@ struct CreateCollectionViewModifier: ViewModifier {
                         results: [item]
                     )
 
+                    print(modelContext.autosaveEnabled)
                     modelContext.insert(collection)
+                    try? modelContext.save()
 
                     collectionName = ""
                     collectionResultToAdd = nil

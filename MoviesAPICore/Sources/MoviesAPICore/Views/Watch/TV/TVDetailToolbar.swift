@@ -17,10 +17,6 @@ struct TVDetailToolbar: ToolbarContent {
     let result: KTSearchResult
     let tvUrl: URL?
     let history: History?
-    let onShowLogs: () -> Void
-    @Binding var showCreateCollection: Bool
-    @Binding var collectionName: String
-    @Binding var collectionResultToAdd: KTSearchResult?
     @Binding var displayServer: KTDisplayServer
     let onResetPlaybackProgress: () -> Void
 #if os(iOS)
@@ -43,54 +39,95 @@ struct TVDetailToolbar: ToolbarContent {
 #endif
 
         ToolbarItemGroup(placement: .primaryAction) {
-#if os(iOS)
-            Button {
-                showRemoteSheet = true
-            } label: {
-                Image(systemName: "appletvremote.gen4")
-            }
-#endif
+#if os(macOS)
             Menu {
-                Divider()
                 hideSeasonAndEpisodes
-                logsView
-                historyId
-                CollectionFavoriteMenu(
-                    result: result,
-                    showCreateCollection: $showCreateCollection,
-                    collectionName: $collectionName,
-                    collectionResultToAdd: $collectionResultToAdd
-                )
             } label: {
                 Image(systemName: "ellipsis")
             }
             .menuIndicator(.hidden)
             .environment(\.menuOrder, .fixed)
+#endif
 
             /// Server Picker
             displayServerPicker
 
             /// Reload Button
+        }
+
+        /// Mainly for the iPhone Duo
+#if os(iOS)
+        if #available(iOS 27.0, *) {
+            ToolbarItem(placement: .primaryAction) {
+                reloadbutton
+            }
+            .visibilityPriority(.high)
+
+            ToolbarItem(placement: .topBarTrailing) {
+                remoteButton
+            }
+            .visibilityPriority(.low)
+        } else {
+            ToolbarItem(placement: .primaryAction) {
+                reloadbutton
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                remoteButton
+            }
+        }
+#else
+        ToolbarItem(placement: .primaryAction) {
             reloadbutton
         }
+#endif
     }
 
     // MARK: - Back Button
+    @ToolbarContentBuilder
     private var backbutton: some ToolbarContent {
-        ToolbarItem(placement: .navigation) {
-            Button {
-#if os(macOS)
-                webViewModel.stopPlayback()
-#endif
-                onSaveCurrentPlaybackPosition()
-                if playbackSession.isPlaying(result) {
-                    playbackSession.stop()
-                }
-                onDismiss()
-            } label: {
-                Image(systemName: "chevron.backward")
+        #if os(iOS)
+        if #available(iOS 27.0, *) {
+            ToolbarItem(placement: .navigation) {
+                backButtonView
+            }
+            .visibilityPriority(.high)
+        } else {
+            ToolbarItem(placement: .navigation) {
+                backButtonView
             }
         }
+        #elseif os(macOS)
+        ToolbarItem(placement: .navigation) {
+            backButtonView
+        }
+        #endif
+    }
+
+    private var backButtonView: some View {
+        Button {
+#if os(macOS)
+            webViewModel.stopPlayback()
+#endif
+            onSaveCurrentPlaybackPosition()
+            if playbackSession.isPlaying(result) {
+                playbackSession.stop()
+            }
+            onDismiss()
+        } label: {
+            Image(systemName: "chevron.backward")
+        }
+    }
+
+    // MARK: - Remote Button
+    @ViewBuilder
+    private var remoteButton: some View {
+        #if os(iOS)
+        Button {
+            showRemoteSheet = true
+        } label: {
+            Image(systemName: "appletvremote.gen4")
+        }
+        #endif
     }
 
     // MARK: - Hide Season And Episodes
@@ -108,31 +145,6 @@ struct TVDetailToolbar: ToolbarContent {
             .labelStyle(.titleAndIcon)
         }
 #endif
-    }
-
-    // MARK: - Logs
-    @ViewBuilder
-    private var logsView: some View {
-        Button("Logs", action: onShowLogs)
-    }
-
-    @ViewBuilder
-    private var historyId: some View {
-        if let history {
-            Button {
-#if os(iOS)
-                UIPasteboard.general.string = history.id.uuidString
-#elseif os(macOS)
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(
-                    history.id.uuidString,
-                    forType: .string
-                )
-#endif
-            } label: {
-                Text(history.id.uuidString)
-            }
-        }
     }
 
     // MARK: - Display Server Picker

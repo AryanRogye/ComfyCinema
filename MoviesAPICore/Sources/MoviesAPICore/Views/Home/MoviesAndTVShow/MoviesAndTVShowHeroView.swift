@@ -248,6 +248,9 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
                     )
                 }
                 .frame(height: 350)
+                /// The images extend under the Duo sidebar / safe areas via
+                /// backgroundExtensionEffect, so the fade has to as well.
+                .ignoresSafeArea(edges: .horizontal)
                 .allowsHitTesting(false)
             }
 
@@ -338,6 +341,11 @@ struct MoviesAndTVShowHeroView<Media: MediaListItem>: View {
             run ? resumeHero() : pauseHero()
         }
         .onChange(of: selectedIndex) { _, newValue in
+            /// The settled page is the source of truth; offset / width can be
+            /// briefly wrong right after a width change (Duo hinge).
+            if let newValue, contents.indices.contains(newValue) {
+                activeIndex = newValue
+            }
             startNewHero()
         }
         .onChange(of: contents) { _, newValue in

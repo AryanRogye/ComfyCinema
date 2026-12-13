@@ -3,7 +3,7 @@
 //  MoviesAPIClient
 //
 
-#if os(macOS) || os(iOS)
+#if os(iOS)
 
 import SwiftUI
 import SwiftData
@@ -290,6 +290,11 @@ struct ExpandableSearchBar<Content: View>: View {
                 focused.wrappedValue = false
             }
             clearResults()
+
+            withAnimation(animation) {
+                progress = 0
+                isExpanded = false
+            }
         } label: {
             Image(systemName: "xmark.circle.fill")
                 .foregroundStyle(.secondary.opacity(0.6))

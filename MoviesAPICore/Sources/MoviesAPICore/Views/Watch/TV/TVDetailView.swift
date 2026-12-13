@@ -105,49 +105,30 @@ public struct TVDetailView: View {
                     let playerID = reloadID
                     let seasonNumber = selectedSeasonNumber
                     let episodeNumber = selectedEpisode.map { Int($0.episodeNumber) }
-#if os(iOS)
-                    EmbeddedMovieView(url: tvUrl, vm: webviewModel) { timeInfo in
-                        receiveTimeInfo(timeInfo, playerID: playerID, season: seasonNumber, episode: episodeNumber)
-                    } iFrameLogs: { log in
-                        logStore.addIFrame(log)
-                    } videoFrameLogs: { log in
-                        logStore.addVideo(log)
-                    } navigationLogs: { log in
-                        logStore.addNavigation(log)
-                    }  onWKWebView: { webView in
-                        /// schedule to take a screenshot every 2 mins
-                        screenshotter.scheduleWebViewScreenshot(webView: webView, for: result)
-                    }
-                    .id(reloadID)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 200)
-                    .padding(.horizontal, 10)
-#elseif os(macOS)
-                    EmbeddedMovieView(url: tvUrl, vm: webviewModel) { timeInfo in
-                        receiveTimeInfo(timeInfo, playerID: playerID, season: seasonNumber, episode: episodeNumber)
-                    } iFrameLogs: { log in
-                        logStore.addIFrame(log)
-                    } videoFrameLogs: { log in
-                        logStore.addVideo(log)
-                    } navigationLogs: { log in
-                        logStore.addNavigation(log)
-                    } onWKWebView: { webView in
-                        /// schedule to take a screenshot every 2 mins
-                        screenshotter.scheduleWebViewScreenshot(webView: webView, for: result)
-                        /// Attach here: `webviewModel.webView` is weak + ObservationIgnored, so onChange can miss it
-                        remoteServer.attachWebViewFunctions(webView)
-                    }
-                    .id(reloadID)
-                    .frame(maxWidth: .infinity)
-                    .frame(
-                        height: hideSeasonsAndEpisodes
-                        ? geometry.size.height - 50
-                        : 400
-                    )
-                    .padding(.horizontal, 10)
-                    .padding(.top, hideSeasonsAndEpisodes ? 0 : 50)
-                    .padding(.vertical, hideSeasonsAndEpisodes ? 50 : 0)
+
+                    TVVideoView(
+                        tvUrl: tvUrl,
+                        playerID: playerID,
+                        seasonNumber: seasonNumber,
+                        episodeNumber: episodeNumber,
+                        result: result,
+                        hideSeasonsAndEpisodes: hideSeasonsAndEpisodes,
+                        geometry: geometry,
+                        vm: webviewModel,
+                        logStore: logStore,
+                        onReceiveTimeInfo: { info, id, season, episode in
+                            receiveTimeInfo(info, playerID: id, season: season, episode: episode)
+                        },
+                        onScreenshot: { webView, result in
+                            /// schedule to take a screenshot every 2 mins
+                            screenshotter.scheduleWebViewScreenshot(webView: webView, for: result)
+#if os(macOS)
+                            /// Attach here: `webviewModel.webView` is weak + ObservationIgnored, so onChange can miss it
+                            remoteServer.attachWebViewFunctions(webView)
 #endif
+                        }
+                    )
+
                 } else {
                     EpisodeImageView(
                         result: result,
@@ -162,39 +143,18 @@ public struct TVDetailView: View {
                         selectedEpisode: selectedEpisode
                     )
 
-                    HStack(spacing: 12) {
-                        ForEach(TVDetailSelectedOption.allCases, id: \.self) { option in
-                            let isSelected = optionSelected == option
+                    ContentActionRow(
+                        result: result,
+                        tvUrl: tvUrl,
+                        showCreateCollection: $showCreateCollection,
+                        collectionName: $collectionName,
+                        collectionResultToAdd: $collectionResultToAdd,
+                        onShowLogs: { showingLogs = true },
+                        onNextEpisode: loadNextEpisode
+                    )
+                    .padding(.bottom, 8)
 
-                            Text(option.rawValue)
-                                .minimumScaleFactor(0.5)
-                                .lineLimit(1)
-                                .layoutPriority(1)
-                                .foregroundStyle(
-                                    isSelected ? .primary : .secondary
-                                )
-                                .frame(height: 30, alignment: .bottom)
-                                .overlay(alignment: .top) {
-                                    Rectangle()
-                                        .fill(isSelected ? .yellow : .clear)
-                                        .frame(height: 4)
-                                        .scaleEffect(
-                                            x: isSelected ? 1 : 0,
-                                            y: 1,
-                                            anchor: .leading
-                                        )
-                                        .animation(.easeInOut(duration: 0.25), value: isSelected)
-                                }
-                                .contentShape(.rect)
-                                .onTapGesture {
-                                    withAnimation(.spring) {
-                                        optionSelected = option
-                                    }
-                                }
-                        }
-                        Spacer()
-                    }
-                    .padding(.horizontal)
+                    TVOptionPicker(optionSelected: $optionSelected)
 
                     switch optionSelected {
                     case .episodes:
@@ -266,10 +226,6 @@ public struct TVDetailView: View {
                 result: result,
                 tvUrl: tvUrl,
                 history: currentHistory,
-                onShowLogs: { showingLogs = true },
-                showCreateCollection: $showCreateCollection,
-                collectionName: $collectionName,
-                collectionResultToAdd: $collectionResultToAdd,
                 displayServer: $displayServer,
                 onResetPlaybackProgress: { progress.reset() },
                 reloadID: $reloadID,
@@ -287,10 +243,6 @@ public struct TVDetailView: View {
                 result: result,
                 tvUrl: tvUrl,
                 history: currentHistory,
-                onShowLogs: { showingLogs = true },
-                showCreateCollection: $showCreateCollection,
-                collectionName: $collectionName,
-                collectionResultToAdd: $collectionResultToAdd,
                 displayServer: $displayServer,
                 onResetPlaybackProgress: { progress.reset() },
                 showRemoteSheet: $showRemoteSheet,
