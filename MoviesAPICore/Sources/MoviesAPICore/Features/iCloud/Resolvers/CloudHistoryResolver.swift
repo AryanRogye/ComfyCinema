@@ -13,11 +13,13 @@ struct HistorySyncKey: Hashable {
     let mediaType: HistoryMediaType
     let season: Int?
     let episode: Int?
+    let watchRunID: String?
 
-    init(resultId: Int, mediaType: HistoryMediaType, season: Int?, episode: Int?) {
+    init(resultId: Int, mediaType: HistoryMediaType, season: Int?, episode: Int?, watchRunID: String? = nil) {
         self.resultId = resultId
         self.mediaType = mediaType
         self.season = mediaType == .episode ? season : nil
+        self.watchRunID = mediaType == .episode ? watchRunID : nil
         self.episode = mediaType == .episode ? episode : nil
     }
 
@@ -26,15 +28,14 @@ struct HistorySyncKey: Hashable {
             resultId: history.resultId,
             mediaType: history.mediaType,
             season: history.season,
-            episode: history.episode
+            episode: history.episode,
+            watchRunID: history.watchRunID
         )
     }
 }
 
 enum CloudHistoryResolver {
 
-    /// Merge watch history in its original order, consuming the first cloud match
-    /// for each local item and filtering deletions by their latest timestamp.
     public static func resolve(
         from history: [History],
         with records: [CKRecord],
@@ -42,45 +43,37 @@ enum CloudHistoryResolver {
         localDeletions: [DeletedHistory] = []
     ) -> [History] {
         let storedHistory = records.compactMap(CloudRecordResolver.history(from:))
-        var storedByKey: [HistorySyncKey: [Int]] = [:]
-        for index in storedHistory.indices.reversed() {
-            storedByKey[HistorySyncKey(storedHistory[index]), default: []].append(index)
-        }
-
-        var merged: [History] = []
-        merged.reserveCapacity(max(history.count, storedHistory.count))
-        var consumedIDs: Set<UUID> = []
-
-        for local in history {
-            let key = HistorySyncKey(local)
-            var match: History?
-            while let index = storedByKey[key]?.popLast() {
-                let stored = storedHistory[index]
-                if consumedIDs.insert(stored.id).inserted {
-                    match = stored
-                    break
-                }
-            }
-
-            if let match, match.syncDate >= local.syncDate {
-                merged.append(match)
-            } else {
-                merged.append(local)
-            }
-        }
-
-        merged.append(contentsOf: storedHistory.filter { !consumedIDs.contains($0.id) })
-
         let deletionDates = DeletedHistory.latestDates(
             for: deleted.compactMap(CloudRecordResolver.deletedHistory(from:)) + localDeletions
         )
-        if !deletionDates.isEmpty {
-            merged.removeAll { history in
-                guard let deletedAt = deletionDates[HistorySyncKey(history)] else { return false }
-                return history.syncDate <= deletedAt
+        var indices: [HistorySyncKey: Int] = [:]
+        var merged: [History] = []
+        for item in history + storedHistory {
+            let key = HistorySyncKey(item)
+            if let deletedAt = deletionDates[key], item.syncDate <= deletedAt { continue }
+            guard let index = indices[key] else {
+                indices[key] = merged.count
+                merged.append(item)
+                continue
+            }
+            let previous = merged[index]
+            let latest = item.syncDate >= previous.syncDate ? item : previous
+            // A late offline checkpoint must not roll back a finished episode.
+            // Keep the latest metadata without mutating a live SwiftData row.
+            if item.mediaType == .episode,
+               let furthest = [item.lastStoppedAt, previous.lastStoppedAt].compactMap({ $0 }).max(),
+               furthest > (latest.lastStoppedAt ?? -1) {
+                merged[index] = History(
+                    id: latest.id, resultId: latest.resultId, name: latest.name,
+                    mediaType: .episode, season: latest.season, episode: latest.episode,
+                    posterPath: latest.posterPath, backdropPath: latest.backdropPath,
+                    watchedAt: latest.watchedAt, lastStoppedAt: furthest,
+                    updatedAt: latest.updatedAt, watchRunID: latest.watchRunID
+                )
+            } else {
+                merged[index] = latest
             }
         }
-
         return merged
     }
 
@@ -102,7 +95,9 @@ enum CloudHistoryResolver {
             let key = HistorySyncKey(history)
             if let existing = existingByKey[key] {
                 let syncDate = history.syncDate
-                guard existing.syncDate < syncDate else { continue }
+                let advances = history.mediaType == .episode &&
+                    (history.lastStoppedAt ?? -1) > (existing.record["lastStoppedAt"] as? Double ?? -1)
+                guard existing.syncDate < syncDate || advances else { continue }
 
                 // Update the existing record, preserving its ID and change tag.
                 existing.record["watchedAt"] = history.watchedAt

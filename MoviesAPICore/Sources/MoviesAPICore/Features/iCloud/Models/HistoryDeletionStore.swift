@@ -30,6 +30,18 @@ final class HistoryDeletionStore {
         persist()
     }
 
+    func remember(_ remote: [DeletedHistory]) {
+        var changed = false
+        for deletion in remote {
+            if let saved = entries[deletion.recordName], saved.deletion.deletedAt >= deletion.deletedAt {
+                continue
+            }
+            entries[deletion.recordName] = Entry(deletion: deletion, needsUpload: false)
+            changed = true
+        }
+        if changed { persist() }
+    }
+
     func markUploaded(_ deletion: DeletedHistory) {
         // A second deletion may have arrived while the first was uploading.
         guard entries[deletion.recordName]?.deletion.deletedAt == deletion.deletedAt else { return }

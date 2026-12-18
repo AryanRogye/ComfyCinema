@@ -35,6 +35,8 @@ public struct TVDetailView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @Query var history: [History]
+    @Query private var runs: [ShowWatchRun]
+    @State private var confirmRewatch = false
     @Binding var displayServer: KTDisplayServer
     let result: KTSearchResult
 
@@ -154,6 +156,19 @@ public struct TVDetailView: View {
                     )
                     .padding(.bottom, 8)
 
+                    if history.contains(where: { $0.mediaType == .episode && $0.resultId == Int(result.id) }) {
+                        Button("Rewatch Show", systemImage: "arrow.counterclockwise") {
+                            confirmRewatch = true
+                        }
+                        .buttonStyle(.bordered)
+                        .disabled(isLoadingSeason)
+                        .confirmationDialog("Start again from Season 1, Episode 1?", isPresented: $confirmRewatch, titleVisibility: .visible) {
+                            Button("Rewatch Show", action: rewatchShow)
+                        } message: {
+                            Text("Your previous watch history and progress will be kept.")
+                        }
+                    }
+
                     TVOptionPicker(optionSelected: $optionSelected)
 
                     switch optionSelected {
@@ -256,6 +271,7 @@ public struct TVDetailView: View {
 #endif
         }
         .onDisappear {
+            saveCurrentPlaybackPosition()
             timeInfoTask?.cancel()
             timeInfoTask = nil
             screenshotter.stop()
@@ -267,6 +283,7 @@ public struct TVDetailView: View {
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase != .active {
                 saveCurrentPlaybackPosition()
+                if currentHistory != nil { cloudKitSyncService.syncSaveToCloud() }
             }
         }
         /// If we pick a season number, we must clear out any existing values
@@ -502,11 +519,49 @@ public struct TVDetailView: View {
         }
     }
 
+    private func rewatchShow() {
+        saveCurrentPlaybackPosition()
+        let show = Int(result.id)
+        let run = runs.first { $0.resultId == show }
+        let id = ShowWatchRun.nextID(after: run?.watchRunID)
+        let first = History(resultId: show, name: result.name ?? result.title ?? "",
+                            mediaType: .episode, season: 1, episode: 1,
+                            posterPath: result.posterPath, watchRunID: id)
+        let marker = run ?? ShowWatchRun(resultId: show, watchRunID: id)
+        let previous = marker.watchRunID
+        marker.watchRunID = id
+        if run == nil { modelContext.insert(marker) }
+        modelContext.insert(first)
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.delete(first)
+            if run == nil { modelContext.delete(marker) } else { marker.watchRunID = previous }
+            self.error = error.localizedDescription
+            showError = true
+            return
+        }
+        cloudKitSyncService.syncSaveToCloud()
+        clearPlaybackPosition()
+        reloadID = UUID()
+        tvUrl = nil
+        selectedEpisode = nil
+        selectedEpisodeNumber = nil
+        if selectedSeasonNumber == 1 {
+            loadSeason(season: 1, pickingEpisode: 1)
+        } else {
+            pendingEpisodeNumber = 1
+            selectedSeasonNumber = 1
+        }
+    }
+
     /// Function stores or replaces a history item and assigns the current history
     private func attachHistory(season: Int, episode: Int) {
+        let runID = runs.first { $0.resultId == Int(result.id) }?.watchRunID
         if let history = history.first(where: {
             $0.resultId == Int(result.id) &&
             $0.mediaType == .episode &&
+            $0.watchRunID == runID &&
             $0.season == season &&
             $0.episode == episode
         }) {
@@ -521,7 +576,8 @@ public struct TVDetailView: View {
                 mediaType: .episode,
                 season: season,
                 episode: episode,
-                posterPath: result.posterPath
+                posterPath: result.posterPath,
+                watchRunID: runID
             )
             currentHistory = history
             modelContext.insert(history)
@@ -543,7 +599,8 @@ public struct TVDetailView: View {
 
     /// Function updates the last time we stopped on this current video in the history
     private func updateLastStoppedAt(with timeInfo: TimeInfo) {
-        guard let currentHistory else { return }
+        guard let currentHistory, currentHistory.modelContext != nil, !currentHistory.isDeleted,
+              timeInfo.currentTime > (currentHistory.lastStoppedAt ?? 0) else { return }
         currentHistory.lastStoppedAt = timeInfo.currentTime
         currentHistory.updatedAt = .now
         try? modelContext.save()
@@ -606,7 +663,7 @@ public struct TVDetailView: View {
             .environment(tmdbManager)
             .environment(PlaybackSession())
             .environment(BlockingService())
-            .modelContainer(for: [Favorite.self, History.self], inMemory: true)
+            .modelContainer(for: [Favorite.self, History.self, ShowWatchRun.self], inMemory: true)
         }
     } else {
         ProgressView()

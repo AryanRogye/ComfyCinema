@@ -12,7 +12,8 @@ enum VersionedSchemaGenerator {
         MoviesSchemaV2.self,
         MoviesSchemaV3.self,
         MoviesSchemaV4.self,
-        MoviesSchemaV5.self
+        MoviesSchemaV5.self,
+        MoviesSchemaV6.self
     ]
 
     /// Returns the schema versions that changed on the current platform.

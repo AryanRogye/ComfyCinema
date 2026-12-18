@@ -96,14 +96,14 @@ extension CloudKitManager {
             from: ctx,
             localDeletions: [],
             resolveStatusCompletionHandler: resolveStatusCompletionHandler
-        )
+        ).history
     }
 
     func resolveHistory(
         from ctx: ModelContext,
         localDeletions: [DeletedHistory],
         resolveStatusCompletionHandler: @escaping (String?) -> Void
-    ) async throws -> [History] {
+    ) async throws -> (history: [History], deletions: [DeletedHistory]) {
         defer {
             resolveStatusCompletionHandler(nil)
         }
@@ -116,11 +116,12 @@ extension CloudKitManager {
         let deletedHistory = try await fetchAllDeletedRecords()
         resolveStatusCompletionHandler("Gathered Deleted Cloud History: \(deletedHistory.count)")
 
+        let markers = deletedHistory.compactMap(CloudRecordResolver.deletedHistory(from:))
+        let deletions = localDeletions + markers
         let mergedHistory = CloudHistoryResolver.resolve(
             from: currentHistory,
             with: cloudHistory,
-            deleted: deletedHistory,
-            localDeletions: localDeletions
+            localDeletions: deletions
         )
         resolveStatusCompletionHandler("Merged History: \(mergedHistory.count)")
 
@@ -131,7 +132,7 @@ extension CloudKitManager {
         resolveStatusCompletionHandler("Resolved Records To Save: \(recordsToSave.count)")
 
         guard !recordsToSave.isEmpty else {
-            return mergedHistory
+            return (mergedHistory, markers)
         }
 
         // CloudKit rejects requests with more than 400 items (CKError.limitExceeded),
@@ -156,7 +157,7 @@ extension CloudKitManager {
 
         var latestCloudRecords = cloudHistory
 
-        for (_, result) in saveResults {
+        for (recordID, result) in saveResults {
             let saved: CKRecord
 
             switch result {
@@ -170,13 +171,14 @@ extension CloudKitManager {
                 }
 
                 guard let original = recordsToSave.first(where: {
-                    $0.recordID == ckError.clientRecord?.recordID
+                    $0.recordID == recordID
                 }) else {
                     throw error
                 }
 
                 saved = try await saveResolvingConflict(
                     original,
+                    deletions: deletions,
                     resolveStatusCompletionHandler: resolveStatusCompletionHandler
                 )
             }
@@ -189,16 +191,17 @@ extension CloudKitManager {
 
         /// if the server won a conflict, we need to apply its winning version locally too.
         /// Returning your original mergedHistory would return data from before the conflict was resolved.
-        return CloudHistoryResolver.resolve(
+        let resolved = CloudHistoryResolver.resolve(
             from: currentHistory,
             with: latestCloudRecords,
-            deleted: deletedHistory,
-            localDeletions: localDeletions
+            localDeletions: deletions
         )
+        return (resolved, markers)
     }
 
     private func saveResolvingConflict(
         _ record: CKRecord,
+        deletions: [DeletedHistory],
         retriesRemaining: Int = 3,
         resolveStatusCompletionHandler: @escaping (String?) -> Void
     ) async throws -> CKRecord {
@@ -208,27 +211,22 @@ extension CloudKitManager {
             guard error.code == .serverRecordChanged,
                   retriesRemaining > 0,
                   let server = error.serverRecord,
-                  let localDate = (record["updatedAt"] as? Date)
-                    ?? (record["watchedAt"] as? Date),
-                  let serverDate = (server["updatedAt"] as? Date)
-                    ?? (server["watchedAt"] as? Date) else {
+                  let client = CloudRecordResolver.history(from: record),
+                  let remote = CloudRecordResolver.history(from: server),
+                  HistorySyncKey(client) == HistorySyncKey(remote) else {
                 throw error
             }
 
+            // Apply the same progress and deletion rules against the latest change tag.
+            let merged = CloudHistoryResolver.resolve(
+                from: [client], with: [server], localDeletions: deletions
+            )
+            let updates = try await CloudHistoryResolver.recordsToSave(merged: merged, existing: [server])
+            guard let update = updates.first else { return server }
             resolveStatusCompletionHandler("Saving conflict retry: \(retriesRemaining)")
-
-            // Server already has an equally recent or newer version.
-            guard localDate > serverDate else {
-                return server
-            }
-
-            // Local wins, but use the server record's current change tag.
-            server["watchedAt"] = record["watchedAt"]
-            server["updatedAt"] = localDate
-            server["lastStoppedAt"] = record["lastStoppedAt"]
-
             return try await saveResolvingConflict(
-                server,
+                update,
+                deletions: deletions,
                 retriesRemaining: retriesRemaining - 1,
                 resolveStatusCompletionHandler: resolveStatusCompletionHandler
             )

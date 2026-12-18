@@ -84,19 +84,16 @@ public final class CloudKitSyncService {
                 deletionStore.markUploaded(deletion)
             }
 
-            let merged = try await cloudKitManager.resolveHistory(
+            let (merged, deleted) = try await cloudKitManager.resolveHistory(
                 from: ctx,
                 localDeletions: deletionStore.deletions,
                 resolveStatusCompletionHandler: { str in
                     self.resolveStatus = str
                 }
             )
-            let deleted: [DeletedHistory] = try await cloudKitManager.fetchAllDeletedRecords().compactMap {
-                return CloudRecordResolver.deletedHistory(from: $0)
-            }
-
-            try reconcileLocalHistory(merged, in: ctx)
-            try removeFromHistoryDeleted(deleted + deletionStore.deletions, in: ctx)
+            deletionStore.remember(deleted)
+            try Self.reconcileLocalHistory(merged, deletions: deletionStore.deletions, in: ctx)
+            try removeFromHistoryDeleted(deletionStore.deletions, in: ctx)
 
 #if os(iOS)
             SettingLogs.shared.add("Synced to iCloud")
@@ -130,24 +127,49 @@ public final class CloudKitSyncService {
     }
 
     @MainActor
-    func reconcileLocalHistory(
+    static func reconcileLocalHistory(
         _ merged: [History],
+        deletions: [DeletedHistory],
         in ctx: ModelContext
     ) throws {
         let existing = try ctx.fetch(FetchDescriptor<History>())
+        // Both episode records and deletion markers carry the immutable start ID.
+        // A device that first syncs after a deletion still learns the current run.
+        var runs = try ctx.fetch(FetchDescriptor<ShowWatchRun>())
+        var active = ShowWatchRun.activeIDs(runs)
+        func remember(_ show: Int, _ id: String?) {
+            guard let id, id > (active[show] ?? "") else { return }
+            active[show] = id
+            if let run = runs.first(where: { $0.resultId == show }) {
+                run.watchRunID = id
+            } else {
+                let run = ShowWatchRun(resultId: show, watchRunID: id)
+                ctx.insert(run)
+                runs.append(run)
+            }
+        }
+        for marker in deletions { remember(marker.resultId, marker.watchRunID) }
+        for item in merged { remember(item.resultId, item.watchRunID) }
+
         let existingByKey = Dictionary(
             existing.map { (HistorySyncKey($0), $0) },
             uniquingKeysWith: { first, _ in first }
         )
 
+        let deleted = DeletedHistory.latestDates(for: deletions)
         for incoming in merged {
             if let match = existingByKey[HistorySyncKey(incoming)] {
                 // Preserve local edits made while CloudKit was awaiting a response.
+                let wasDeleted = deleted[HistorySyncKey(match)].map { match.syncDate <= $0 } ?? false
+                if !wasDeleted, match.mediaType == .episode,
+                   let position = incoming.lastStoppedAt, position > (match.lastStoppedAt ?? -1) {
+                    match.lastStoppedAt = position
+                }
                 guard incoming.syncDate > match.syncDate else { continue }
 
                 // Update the existing SwiftData object.
                 match.watchedAt = incoming.watchedAt
-                match.lastStoppedAt = incoming.lastStoppedAt
+                if wasDeleted || match.mediaType == .movie { match.lastStoppedAt = incoming.lastStoppedAt }
                 match.updatedAt = incoming.updatedAt
                 match.name = incoming.name
                 match.posterPath = incoming.posterPath

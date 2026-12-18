@@ -15,6 +15,7 @@ enum CloudIdentifierCreator {
         mediaType: HistoryMediaType,
         season: Int?,
         episode: Int?,
+        watchRunID: String? = nil
     ) throws -> String {
 
         /// Avoid duplicate
@@ -31,6 +32,7 @@ enum CloudIdentifierCreator {
             }
 
             recordName = "\(base)episode-\(resultId)-s\(season)-e\(episode)"
+                + (watchRunID.map { "-run-\($0)" } ?? "")
         }
 
         return recordName

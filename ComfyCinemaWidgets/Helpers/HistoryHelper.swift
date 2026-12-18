@@ -19,15 +19,15 @@ enum HistoryHelper: Sendable {
         let context = container.mainContext
 
         /// Grab Latest History
-        var descriptor = FetchDescriptor<History>(
+        let descriptor = FetchDescriptor<History>(
             sortBy: [
                 SortDescriptor(\.watchedAt, order: .reverse)
             ]
         )
-        descriptor.fetchLimit = 1
+        let active = ShowWatchRun.activeIDs(try context.fetch(FetchDescriptor<ShowWatchRun>()))
 
         /// Resolve
-        guard let history = try context.fetch(descriptor).first else {
+        guard let history = try context.fetch(descriptor).first(where: { $0.isActive(in: active) }) else {
             return nil
         }
 

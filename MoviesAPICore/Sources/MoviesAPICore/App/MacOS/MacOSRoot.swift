@@ -16,6 +16,7 @@ struct MacOSRoot: View {
     @Query var history: [History]
 
     @Environment(\.modelContext) private var ctx
+    @Environment(\.scenePhase) private var scenePhase
 
     @Bindable var windowContainer: WindowCoordinatorContainer
     @Bindable var appRouter: AppRouter
@@ -216,6 +217,9 @@ struct MacOSRoot: View {
                 intentTriggeredResult = result
                 appRouter.searchTriggered = nil
             }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { cloudKitSync.syncSaveToCloud() }
         }
         .task {
             do {

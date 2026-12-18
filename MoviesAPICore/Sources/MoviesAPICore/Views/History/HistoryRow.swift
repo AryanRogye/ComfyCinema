@@ -29,6 +29,9 @@ struct HistoryRow: View {
 
                 HStack(spacing: 5) {
                     mediaDescription
+                    if history.watchRunID != nil {
+                        Image(systemName: "arrow.counterclockwise").accessibilityLabel("Rewatch")
+                    }
 
                     Text("•")
 

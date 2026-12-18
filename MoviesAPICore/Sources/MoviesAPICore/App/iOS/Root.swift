@@ -24,6 +24,7 @@ public struct Root: View {
     @Query var history: [History]
 
     @Environment(\.modelContext) private var ctx
+    @Environment(\.scenePhase) private var scenePhase
 
     @Bindable var cloudKitSync: CloudKitSyncService
     @State private var tmdbManager: TMDBManager?
@@ -175,6 +176,9 @@ public struct Root: View {
                 title: Text("Error"),
                 message: Text("\(error, default: "Unknown Error")")
             )
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { cloudKitSync.syncSaveToCloud() }
         }
         .task {
             do {

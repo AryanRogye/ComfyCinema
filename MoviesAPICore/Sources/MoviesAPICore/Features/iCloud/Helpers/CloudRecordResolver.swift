@@ -30,7 +30,8 @@ extension CloudRecordResolver {
             mediaType: mediaType,
             season: season,
             episode: episode,
-            deletedAt: deletedAt
+            deletedAt: deletedAt,
+            watchRunID: record["watchRunID"] as? String
         )
     }
 
@@ -66,7 +67,8 @@ extension CloudRecordResolver {
             backdropPath: backdropPath,
             watchedAt: watchedAt,
             lastStoppedAt: lastStoppedAt,
-            updatedAt: record["updatedAt"] as? Date
+            updatedAt: record["updatedAt"] as? Date,
+            watchRunID: record["watchRunID"] as? String
         )
     }
 }
@@ -81,7 +83,8 @@ extension CloudRecordResolver {
             resultId: history.resultId,
             mediaType: history.mediaType,
             season: history.season,
-            episode: history.episode
+            episode: history.episode,
+            watchRunID: history.watchRunID
         )
         let record = CKRecord(
             recordType: "DeletedHistory",
@@ -92,6 +95,7 @@ extension CloudRecordResolver {
         record["season"] = history.season
         record["episode"] = history.episode
         record["deletedAt"] = history.deletedAt
+        if let run = history.watchRunID { record["watchRunID"] = run }
         return record
     }
 
@@ -102,7 +106,8 @@ extension CloudRecordResolver {
             resultId: history.resultId,
             mediaType: history.mediaType,
             season: history.season,
-            episode: history.episode
+            episode: history.episode,
+            watchRunID: history.watchRunID
         )
 
         let record = CKRecord(
@@ -121,6 +126,7 @@ extension CloudRecordResolver {
         record["watchedAt"] = history.watchedAt
         record["updatedAt"] = history.syncDate
 
+        if let run = history.watchRunID { record["watchRunID"] = run }
         return record
     }
 
