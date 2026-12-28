@@ -81,6 +81,7 @@ struct ContentActionRow: View {
         } label: {
             buttonLabel("Favorite", systemName: isFavorite ? "star.fill" : "star")
         }
+        .accessibilityLabel("Toggle Favorite")
     }
 
     // MARK: - Collection View
@@ -131,6 +132,7 @@ struct ContentActionRow: View {
         } label: {
             buttonLabel("Logs", systemName: "list.bullet.rectangle")
         }
+        .accessibilityLabel("View Logs")
     }
 
     // MARK: - Copy URL View
@@ -157,6 +159,7 @@ struct ContentActionRow: View {
         } label: {
             buttonLabel("Next Episode", systemName: "forward.end")
         }
+        .accessibilityLabel("Next Episode Button")
     }
 
     // MARK: - View Helpers
