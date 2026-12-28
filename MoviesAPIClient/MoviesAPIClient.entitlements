@@ -2,14 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>aps-environment</key>
+
+    <key>aps-environment</key>
 	<string>development</string>
+
 	<key>com.apple.developer.aps-environment</key>
 	<string>development</string>
+
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>$(iCloudIdentifier)</string>
 	</array>
+
+    <key>com.apple.developer.icloud-container-environment</key>
+    <string>Production</string>
+
 	<key>com.apple.developer.icloud-services</key>
 	<array>
 		<string>CloudKit</string>
@@ -19,5 +26,6 @@
 	<array>
 		<string>$(AppGroup)</string>
 	</array>
+
 </dict>
 </plist>

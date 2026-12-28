@@ -36,7 +36,6 @@ public struct TVDetailView: View {
 
     @Query var history: [History]
     @Query private var runs: [ShowWatchRun]
-    @State private var confirmRewatch = false
     @Binding var displayServer: KTDisplayServer
     let result: KTSearchResult
 
@@ -156,19 +155,6 @@ public struct TVDetailView: View {
                     )
                     .padding(.bottom, 8)
 
-                    if history.contains(where: { $0.mediaType == .episode && $0.resultId == Int(result.id) }) {
-                        Button("Rewatch Show", systemImage: "arrow.counterclockwise") {
-                            confirmRewatch = true
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(isLoadingSeason)
-                        .confirmationDialog("Start again from Season 1, Episode 1?", isPresented: $confirmRewatch, titleVisibility: .visible) {
-                            Button("Rewatch Show", action: rewatchShow)
-                        } message: {
-                            Text("Your previous watch history and progress will be kept.")
-                        }
-                    }
-
                     TVOptionPicker(optionSelected: $optionSelected)
 
                     switch optionSelected {
@@ -177,9 +163,12 @@ public struct TVDetailView: View {
                             defaultsManager: defaultsManager,
                             seasonInfo: seasonInfo,
                             tvShow: tvShow,
+                            history: history,
+                            result: result,
                             selectedEpisode: $selectedEpisode,
                             selectedSeasonNumber: $selectedSeasonNumber,
-                            isLoadingSeason: isLoadingSeason
+                            isLoadingSeason: isLoadingSeason,
+                            rewatchShow: { rewatchShow() }
                         )
                         .padding(.bottom, 8)
                     case .moreLikeThis:
