@@ -20,6 +20,11 @@ public struct Root: View {
         case player(UUID)
     }
 
+    private struct AlertError: LocalizedError {
+        let message: String
+        var errorDescription: String? { "Error" }
+    }
+
     @Bindable var appRouter: AppRouter
     @Query var history: [History]
 
@@ -41,8 +46,7 @@ public struct Root: View {
     @State private var settingsPath: [PlaybackRoute] = []
     @State private var searchPath: [PlaybackRoute] = []
     @State private var isSearching = false
-    @State private var error: String?
-    @State private var showError: Bool = false
+    @State private var error: AlertError?
     @State private var intentTriggeredResult: KTSearchResult?
 
     public init(appRouter: AppRouter, cloudKitSync: CloudKitSyncService) {
@@ -171,11 +175,13 @@ public struct Root: View {
                 SettingLogs.shared.add("Using SearchTriggered From Intent To Open: \(newValue)")
             }
         }
-        .alert(isPresented: $showError) {
-            Alert(
-                title: Text("Error"),
-                message: Text("\(error, default: "Unknown Error")")
-            )
+        .alert(error: $error) { error in
+            Button("OK", role: .cancel) { }
+            Button("Copy") {
+                UIPasteboard.general.string = error.message
+            }
+        } message: { error in
+            Text(error.message)
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudKitSync.syncSaveToCloud() }
@@ -190,8 +196,7 @@ public struct Root: View {
 
                 try await self.cloudKitSync.saveToCloud()
             } catch {
-                self.error = error.localizedDescription
-                self.showError = true
+                self.error = AlertError(message: error.localizedDescription)
             }
         }
     }

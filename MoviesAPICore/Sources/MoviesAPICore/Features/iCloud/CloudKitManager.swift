@@ -13,12 +13,37 @@ import MoviesAPIData
 enum CloudKitError: LocalizedError {
     case noToken
     case tokenEmpty
+    case storageFull
+    case historySchemaUnavailable
+
+    init?(syncError: CKError) {
+        if syncError.code == .quotaExceeded {
+            self = .storageFull
+        } else if syncError.code == .partialFailure {
+            let failures = syncError.partialErrorsByItemID?.values.compactMap { error in
+                (error as? CKError).flatMap { CloudKitError(syncError: $0) }
+            } ?? []
+            guard let failure = failures.first(where: { $0 == .storageFull }) ?? failures.first else {
+                return nil
+            }
+            self = failure
+        } else if syncError.localizedDescription.contains("in production schema") {
+            self = .historySchemaUnavailable
+        } else {
+            return nil
+        }
+    }
+
     var errorDescription: String? {
         switch self {
         case .noToken:
             "No iCloudIdentifier in Info.plist"
         case .tokenEmpty:
             "iCloudIdentifier is empty"
+        case .storageFull:
+            "Your iCloud storage is full. Free up space in iCloud Settings, then sync your watch history again."
+        case .historySchemaUnavailable:
+            "iCloud can’t sync your watch history right now. Please try again later."
         }
     }
 }

@@ -5,6 +5,7 @@
 //  Created by Aryan Rogye on 11/8/26.
 //
 
+import CloudKit
 import SwiftData
 import Defaults
 import MoviesAPIData
@@ -63,6 +64,17 @@ public final class CloudKitSyncService {
     func saveToCloud() async throws {
         guard enabledCloudSave else { return }
 
+        do {
+            try await syncHistory()
+        } catch let error as CKError {
+            if let message = CloudKitError(syncError: error) {
+                throw message
+            }
+            throw error
+        }
+    }
+
+    private func syncHistory() async throws {
         pendingSyncs += 1
         guard !isSyncing else { return }
 
