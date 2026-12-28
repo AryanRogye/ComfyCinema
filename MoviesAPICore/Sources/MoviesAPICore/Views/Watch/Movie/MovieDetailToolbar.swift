@@ -40,33 +40,65 @@ struct MovieDetailToolbar: ToolbarContent {
         ToolbarSpacer(.flexible)
 #endif
 
-        ToolbarItemGroup(placement: .primaryAction) {
 #if os(iOS)
-            Button {
-                showRemoteSheet = true
-            } label: {
-                Image(systemName: "appletvremote.gen4")
+        if #available(iOS 27.0, *) {
+            ToolbarItem(placement: .primaryAction) {
+                remoteButton
             }
+            .visibilityPriority(.high)
+
+            ToolbarOverflowMenu {
+                movieActions
+            }
+        } else {
+            ToolbarItem(placement: .primaryAction) {
+                remoteButton
+            }
+            movieMenu
+        }
+#else
+        movieMenu
 #endif
+
+        ToolbarItemGroup(placement: .primaryAction) {
+            displayServerPicker
+            reloadbutton
+        }
+    }
+
+    private var movieMenu: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
             Menu {
-                Divider()
-                historyId
-                CollectionFavoriteMenu(
-                    result: result,
-                    showCreateCollection: $showCreateCollection,
-                    collectionName: $collectionName,
-                    collectionResultToAdd: $collectionResultToAdd
-                )
+                movieActions
             } label: {
                 Image(systemName: "ellipsis")
             }
             .menuIndicator(.hidden)
             .environment(\.menuOrder, .fixed)
-
-            displayServerPicker
-            reloadbutton
         }
     }
+
+    @ViewBuilder
+    private var movieActions: some View {
+        historyId
+        CollectionFavoriteMenu(
+            result: result,
+            showCreateCollection: $showCreateCollection,
+            collectionName: $collectionName,
+            collectionResultToAdd: $collectionResultToAdd
+        )
+    }
+
+    // MARK: - Remote Button
+#if os(iOS)
+    private var remoteButton: some View {
+        Button {
+            showRemoteSheet = true
+        } label: {
+            Image(systemName: "appletvremote.gen4")
+        }
+    }
+#endif
 
     // MARK: - Back Button
     private var backbutton: some ToolbarContent {
