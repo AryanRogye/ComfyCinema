@@ -29,9 +29,6 @@ struct HistoryRow: View {
 
                 HStack(spacing: 5) {
                     mediaDescription
-                    if history.watchRunID != nil {
-                        Image(systemName: "arrow.counterclockwise").accessibilityLabel("Rewatch")
-                    }
 
                     Text("•")
 
@@ -62,6 +59,8 @@ struct HistoryRow: View {
                         }
                         .contentTransition(.numericText())
                         .animation(.snappy, value: seconds)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
                     }
 
                     if let lastStoppedAt = history.lastStoppedAt {
@@ -75,7 +74,7 @@ struct HistoryRow: View {
                 .foregroundStyle(.secondary)
             }
 
-            Spacer(minLength: 8)
+            Spacer()
 
             playButton
         }

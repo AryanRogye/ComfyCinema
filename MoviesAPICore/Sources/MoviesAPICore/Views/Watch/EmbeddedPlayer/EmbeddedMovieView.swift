@@ -148,7 +148,8 @@ struct WebView: Representable {
         }
 
         attachPlaybackCompatabilityIfNeeded(in: webView)
-        attachFrameActions(in: webView)
+        attachFrameActions(for: webView.configuration.userContentController)
+        attachScreenshotFrame(for: webView.configuration.userContentController)
     }
 #endif
 
@@ -159,11 +160,12 @@ struct WebView: Representable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
+        attachFrameActions(for: config.userContentController)
+        attachScreenshotFrame(for: config.userContentController)
         blockingService.attachPopupBlocking(to: config)
 
         let wv = WebViewContainer(frame: .zero, configuration: config)
         attachPlaybackCompatabilityIfNeeded(in: wv)
-        attachFrameActions(in: wv)
         wv.isInspectable = true
         wv.allowsBackForwardNavigationGestures = false
 
@@ -198,6 +200,7 @@ struct WebView: Representable {
         config.preferences.javaScriptCanOpenWindowsAutomatically = false
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
+        attachScreenshotFrame(for: config.userContentController)
 
         /// for live tv only
         if allowsInlinePlayback {
@@ -239,7 +242,7 @@ struct WebView: Representable {
         return isEnabled
     }
 
-    private func doesContainFrameActions(in controller: WKUserContentController, script: String) -> Bool {
+    private func doesContainScript(in controller: WKUserContentController, script: String) -> Bool {
         let scripts = controller.userScripts.map { $0 }
         let isEnabled = scripts.contains { $0.source == script }
         return isEnabled
@@ -258,8 +261,26 @@ struct WebView: Representable {
         webView.reload()
     }
 
-    private func attachFrameActions(in webView: WKWebView) {
-        let controller = webView.configuration.userContentController
+    private func attachScreenshotFrame(for controller: WKUserContentController) {
+        guard let url = Bundle.module.url(
+            forResource: "CaptureVideoFrame",
+            withExtension: "js"
+        ) else {
+            fatalError("Missing CaptureVideoFrame.js")
+        }
+
+        if let js = try? String(contentsOf: url, encoding: .utf8) {
+            guard !doesContainScript(in: controller, script: js) else { return }
+            controller.addUserScript(WKUserScript(
+                source: js,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: false,
+                in: .page
+            ))
+        }
+    }
+
+    private func attachFrameActions(for controller: WKUserContentController) {
         guard let url = Bundle.module.url(
             forResource: "FrameActions",
             withExtension: "js"
@@ -268,7 +289,7 @@ struct WebView: Representable {
         }
 
         if let js = try? String(contentsOf: url, encoding: .utf8) {
-            guard !doesContainFrameActions(in: controller, script: js) else { return }
+            guard !doesContainScript(in: controller, script: js) else { return }
             controller.addUserScript(WKUserScript(
                 source: js,
                 injectionTime: .atDocumentStart,

@@ -171,13 +171,17 @@ private struct ContinueRow: View {
     private let cardWidth: CGFloat = 280
 #endif
 
+    @State private var skipIfBlack: Bool = true
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ContinueArtwork(
                 resultID: history.resultId,
                 mediaType: history.mediaType,
                 imagePath: history.backdropPath ?? history.posterPath,
-                watchedAt: history.watchedAt
+                watchedAt: history.watchedAt,
+                name: history.name,
+                skipIfBlack: skipIfBlack
             )
             .frame(width: cardWidth, height: cardWidth * 9 / 16)
             .clipped()
@@ -254,6 +258,8 @@ private struct ContinueArtwork: View {
     let mediaType: HistoryMediaType
     let imagePath: String?
     let watchedAt: Date
+    let name: String
+    let skipIfBlack: Bool
     @State private var snapshot: SystemImage?
 
     var body: some View {
@@ -280,12 +286,23 @@ private struct ContinueArtwork: View {
         }
         .accessibilityHidden(true)
         .task(id: "\(mediaType)-\(resultID)-\(watchedAt.timeIntervalSince1970)") {
-            snapshot = nil
-            if let data = ContentImageStore.load(
-                forID: Int32(resultID),
-                mediaType: mediaType == .movie ? .movie : .tv
-            ) {
-                snapshot = SystemImage(data: data)
+            getScreenshot()
+        }
+    }
+
+    private func getScreenshot() {
+        snapshot = nil
+        if let data = ContentImageStore.load(
+            forID: Int32(resultID),
+            mediaType: mediaType == .movie ? .movie : .tv
+        ) {
+            guard let image = SystemImage(data: data) else { return }
+            if skipIfBlack {
+                if !image.isImageMostlyBlack() {
+                    snapshot = image
+                }
+            } else {
+                snapshot = image
             }
         }
     }

@@ -41,28 +41,41 @@ struct MovieDetailToolbar: ToolbarContent {
 #endif
 
 #if os(iOS)
-        if #available(iOS 27.0, *) {
+        if #available(iOS 27.1, *) {
             ToolbarItem(placement: .primaryAction) {
-                remoteButton
+                HStack(spacing: 12) {
+                    remoteButton
+                        .frame(width: 44, height: 44)
+                    displayServerPicker
+                }
             }
+            .axisBehavior(.horizontalOnly)
             .visibilityPriority(.high)
+        } else {
+            remoteItem
+            serverItem
+        }
 
+        if #available(iOS 27.0, *) {
             ToolbarOverflowMenu {
                 movieActions
             }
         } else {
-            ToolbarItem(placement: .primaryAction) {
-                remoteButton
-            }
             movieMenu
         }
 #else
         movieMenu
+        serverItem
 #endif
 
-        ToolbarItemGroup(placement: .primaryAction) {
-            displayServerPicker
+        ToolbarItem(placement: .primaryAction) {
             reloadbutton
+        }
+    }
+
+    private var serverItem: some ToolbarContent {
+        ToolbarItem(placement: .primaryAction) {
+            displayServerPicker
         }
     }
 
@@ -91,34 +104,63 @@ struct MovieDetailToolbar: ToolbarContent {
 
     // MARK: - Remote Button
 #if os(iOS)
-    private var remoteButton: some View {
-        Button {
-            showRemoteSheet = true
-        } label: {
-            Image(systemName: "appletvremote.gen4")
+    @ToolbarContentBuilder
+    private var remoteItem: some ToolbarContent {
+        if #available(iOS 27.0, *) {
+            ToolbarItem(placement: .primaryAction) {
+                remoteButton
+            }
+            .visibilityPriority(.high)
+        } else {
+            ToolbarItem(placement: .primaryAction) {
+                remoteButton
+            }
         }
+    }
+
+    private var remoteButton: some View {
+        Button("Remote", systemImage: "appletvremote.gen4") {
+            showRemoteSheet = true
+        }
+        .labelStyle(.iconOnly)
     }
 #endif
 
     // MARK: - Back Button
+    @ToolbarContentBuilder
     private var backbutton: some ToolbarContent {
+#if os(iOS)
+        if #available(iOS 27.0, *) {
+            ToolbarItem(placement: .navigation) {
+                backButtonView
+            }
+            .visibilityPriority(.high)
+        } else {
+            ToolbarItem(placement: .navigation) {
+                backButtonView
+            }
+        }
+#else
         ToolbarItem(placement: .navigation) {
-            Button {
-#if os(macOS)
-                webViewModel.stopPlayback()
+            backButtonView
+        }
 #endif
-                if playbackSession.isPlaying(result) {
-                    playbackSession.stop()
-                }
+    }
 
-                if movieUrl != nil {
-                    screenshotter.stop()
-                    self.movieUrl = nil
-                } else {
-                    onDismiss()
-                }
-            } label: {
-                Image(systemName: "chevron.backward")
+    private var backButtonView: some View {
+        Button("Back", systemImage: "chevron.backward") {
+#if os(macOS)
+            webViewModel.stopPlayback()
+#endif
+            if playbackSession.isPlaying(result) {
+                playbackSession.stop()
+            }
+
+            if movieUrl != nil {
+                screenshotter.stop()
+                self.movieUrl = nil
+            } else {
+                onDismiss()
             }
         }
     }
@@ -167,14 +209,12 @@ struct MovieDetailToolbar: ToolbarContent {
     @ViewBuilder
     private var reloadbutton: some View {
         if let movieUrl {
-            Button {
+            Button("Reload", systemImage: "arrow.clockwise") {
 #if os(macOS)
                 reloadID = UUID()
 #else
                 playbackSession.webView?.load(movieUrl)
 #endif
-            } label: {
-                Image(systemName: "arrow.clockwise")
             }
         }
     }

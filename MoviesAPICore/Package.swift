@@ -72,6 +72,7 @@ let package = Package(
                 .process("Views/Watch/IFrameLogger.js"),
                 .process("Views/Watch/VideoLogger.js"),
                 .process("Views/Watch/FrameActions.js"),
+                .process("Views/Watch/CaptureVideoFrame.js"),
                 .process("Media.xcassets"),
             ],
             swiftSettings: [

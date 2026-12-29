@@ -24,30 +24,45 @@ final class EmbeddedMovieScreenshoter {
         screenshotTask = Task.detached(priority: .userInitiated) { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                try? await Task.sleep(for: .seconds(120))
+                try? await Task.sleep(for: .seconds(10))
                 if Task.isCancelled { return }
 
                 Task { @MainActor in
-                    self.takeScreenshot(currentWKWebView: currentWKWebView, for: result)
+                    await self.takeScreenshot(currentWKWebView: currentWKWebView, for: result)
                 }
             }
         }
     }
 
-    private func takeScreenshot(currentWKWebView: WKWebView, for result: KTSearchResult) {
-        currentWKWebView.takeSnapshot(with: nil) { image, error in
-            guard let image else {
-                return
-            }
-            guard let data = ContentImageStore.encode(image) else {
+    @MainActor
+    private func takeScreenshot(currentWKWebView: WKWebView, for result: KTSearchResult) async {
+        do {
+            let value = try await currentWKWebView.callAsyncJavaScript(
+                "return await window.comfyCaptureVideoFrame()",
+                arguments: [:],
+                in: nil,
+                contentWorld: .page
+            )
+            guard !Task.isCancelled, let response = value as? [String: Any] else { return }
+
+            guard response["success"] as? Bool == true,
+                  let base64 = response["image"] as? String,
+                  let data = Data(base64Encoded: base64),
+                  let image = SystemImage(data: data) else {
+                print("CAPTURE FAILED:", response["code"] ?? "unknown", response["error"] ?? "")
                 return
             }
 
-            try? ContentImageStore.store(
+            // Never replace a good screenshot with a black one.
+            guard !image.isImageMostlyBlack() else { return }
+
+            try ContentImageStore.store(
                 data: data,
                 forID: result.id,
                 mediaType: result.mediaType
             )
+        } catch {
+            print("CAPTURE ERROR:", error)
         }
     }
 }
