@@ -27,6 +27,29 @@ extension MediaListItem {
     }
 }
 
+/// Concrete wrapper so a mixed `[any MediaListItem]` can be passed to views
+/// that are generic over `Media: MediaListItem`.
+struct AnyMediaListItem: MediaListItem {
+    let base: any MediaListItem
+
+    init(_ base: any MediaListItem) {
+        self.base = base
+    }
+
+    var id: Int32 { base.id }
+    var displayName: String { base.displayName }
+    var posterPath: String? { base.posterPath }
+    var logoPath: String? { base.logoPath }
+    var backdropPath: String? { base.backdropPath }
+    var genresTypes: [String] { base.genresTypes }
+    var heroPosterPath: String? { base.heroPosterPath }
+    var mediaType: KTMediaType { base.mediaType }
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.mediaListItemID == rhs.mediaListItemID
+    }
+}
+
 extension Sequence where Element: MediaListItem {
     func deduplicatedByMediaIdentity() -> [Element] {
         var seen = Set<MediaListItemID>()

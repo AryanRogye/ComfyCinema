@@ -45,6 +45,7 @@ struct CreateCollectionModifier<Media: MediaListItem>: ViewModifier {
                     )
 
                     modelContext.insert(collection)
+                    try? modelContext.save()
 
                     collectionName = ""
                     collectionResultToAdd = nil

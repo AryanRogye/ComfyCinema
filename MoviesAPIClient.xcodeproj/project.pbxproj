@@ -11,18 +11,30 @@
 		9B5B53F730A1C42B00415510 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B5B53F630A1C42B00415510 /* WidgetKit.framework */; };
 		9B5B53F930A1C42B00415510 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9B5B53F830A1C42B00415510 /* SwiftUI.framework */; };
 		9B5B540630A1C42D00415510 /* ComfyCinemaWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9B5B53F430A1C42B00415510 /* ComfyCinemaWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1050A11D000000000000000A /* ComfyCinemaWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9B5B53F430A1C42B00415510 /* ComfyCinemaWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9B5B541230A2491300415510 /* MoviesAPIData in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5B541130A2491300415510 /* MoviesAPIData */; };
 		9B5B543230A2494200415510 /* Config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 9B5B542C30A2494200415510 /* Config.xcconfig */; };
+		1050A11D000000000000000D /* Config.xcconfig in Resources */ = {isa = PBXBuildFile; fileRef = 9B5B542C30A2494200415510 /* Config.xcconfig */; };
 		9B5B544130A2495A00415510 /* MoviesAPICore in Frameworks */ = {isa = PBXBuildFile; productRef = 9B5B544030A2495A00415510 /* MoviesAPICore */; };
 		9B8E2D623070379400190F1C /* MoviesAPIClientIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 9B8E2D613070379400190F1C /* MoviesAPIClientIcon.icon */; };
+		1050A11D000000000000000B /* MoviesAPIClientIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 9B8E2D613070379400190F1C /* MoviesAPIClientIcon.icon */; };
 		9BCD9D1C309FA0D500B142D7 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 9BCD9D1B309FA0D500B142D7 /* README.md */; };
+		1050A11D000000000000000C /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 9BCD9D1B309FA0D500B142D7 /* README.md */; };
 		9BE82336305CA83B003801A2 /* MoviesAPICore in Frameworks */ = {isa = PBXBuildFile; productRef = 9BE82335305CA83B003801A2 /* MoviesAPICore */; };
+		1050A11D000000000000000E /* MoviesAPICore in Frameworks */ = {isa = PBXBuildFile; productRef = 1050A11D000000000000000F /* MoviesAPICore */; };
 		9BEA829730BE7F2300D50EA0 /* ComfyCinemaWatchOS Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 9BEA828D30BE7F2200D50EA0 /* ComfyCinemaWatchOS Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9BEA837030BE880A00D50EA0 /* MoviesAPICore in Frameworks */ = {isa = PBXBuildFile; productRef = 9BEA836F30BE880A00D50EA0 /* MoviesAPICore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
 		9B5B540430A1C42D00415510 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 9B6EBD843058AC940058478C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 9B5B53F330A1C42B00415510;
+			remoteInfo = ComfyCinemaWidgetsExtension;
+		};
+		1050A11D0000000000000011 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 9B6EBD843058AC940058478C /* Project object */;
 			proxyType = 1;
@@ -48,6 +60,15 @@
 			);
 			name = "Embed Foundation Extensions";
 		};
+		1050A11D0000000000000009 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				1050A11D000000000000000A /* ComfyCinemaWidgetsExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+		};
 		9BEA829830BE7F2300D50EA0 /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
@@ -65,6 +86,7 @@
 		9B5B53F830A1C42B00415510 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 		9B5B542C30A2494200415510 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		9B6EBD8C3058AC940058478C /* ComfyCinema.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ComfyCinema.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1050A11D0000000000000002 /* ComfyCinema.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ComfyCinema.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9B8E2D613070379400190F1C /* MoviesAPIClientIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MoviesAPIClientIcon.icon; sourceTree = "<group>"; };
 		9BCD9D1B309FA0D500B142D7 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		9BEA828D30BE7F2200D50EA0 /* ComfyCinemaWatchOS Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ComfyCinemaWatchOS Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -84,6 +106,13 @@
 				Info.plist,
 			);
 			target = 9B6EBD8B3058AC940058478C /* MoviesAPIClient */;
+		};
+		1050A11D0000000000000012 /* Exceptions for "MoviesAPIClient" folder in "MoviesAPIClient iOS Only" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 1050A11D0000000000000001 /* MoviesAPIClient iOS Only */;
 		};
 		9BEA829C30BE7F2300D50EA0 /* Exceptions for "ComfyCinemaWatchOS Watch App" folder in "ComfyCinemaWatchOS Watch App" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -107,6 +136,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				9B6EBDB83058ADF10058478C /* Exceptions for "MoviesAPIClient" folder in "MoviesAPIClient" target */,
+				1050A11D0000000000000012 /* Exceptions for "MoviesAPIClient" folder in "MoviesAPIClient iOS Only" target */,
 			);
 			path = MoviesAPIClient;
 			sourceTree = "<group>";
@@ -135,6 +165,12 @@
 			files = (
 				9BE82336305CA83B003801A2 /* MoviesAPICore in Frameworks */,
 				9B5B544130A2495A00415510 /* MoviesAPICore in Frameworks */,
+			);
+		};
+		1050A11D0000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				1050A11D000000000000000E /* MoviesAPICore in Frameworks */,
 			);
 		};
 		9BEA828A30BE7F2200D50EA0 /* Frameworks */ = {
@@ -173,6 +209,7 @@
 			isa = PBXGroup;
 			children = (
 				9B6EBD8C3058AC940058478C /* ComfyCinema.app */,
+				1050A11D0000000000000002 /* ComfyCinema.app */,
 				9B5B53F430A1C42B00415510 /* ComfyCinemaWidgetsExtension.appex */,
 				9BEA828D30BE7F2200D50EA0 /* ComfyCinemaWatchOS Watch App.app */,
 			);
@@ -229,6 +266,31 @@
 			);
 			productName = ComfyCinema;
 			productReference = 9B6EBD8C3058AC940058478C /* ComfyCinema.app */;
+			productType = "com.apple.product-type.application";
+		};
+		1050A11D0000000000000001 /* MoviesAPIClient iOS Only */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1050A11D0000000000000003 /* Build configuration list for PBXNativeTarget "MoviesAPIClient iOS Only" */;
+			buildPhases = (
+				1050A11D0000000000000006 /* Sources */,
+				1050A11D0000000000000007 /* Frameworks */,
+				1050A11D0000000000000008 /* Resources */,
+				1050A11D0000000000000009 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1050A11D0000000000000010 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				9B6EBD8E3058AC940058478C /* MoviesAPIClient */,
+			);
+			name = "MoviesAPIClient iOS Only";
+			packageProductDependencies = (
+				1050A11D000000000000000F /* MoviesAPICore */,
+			);
+			productName = ComfyCinema;
+			productReference = 1050A11D0000000000000002 /* ComfyCinema.app */;
 			productType = "com.apple.product-type.application";
 		};
 		9BEA828C30BE7F2200D50EA0 /* ComfyCinemaWatchOS Watch App */ = {
@@ -292,6 +354,7 @@
 			projectRoot = "";
 			targets = (
 				9B6EBD8B3058AC940058478C /* MoviesAPIClient */,
+				1050A11D0000000000000001 /* MoviesAPIClient iOS Only */,
 				9B5B53F330A1C42B00415510 /* ComfyCinemaWidgetsExtension */,
 				9BEA828C30BE7F2200D50EA0 /* ComfyCinemaWatchOS Watch App */,
 			);
@@ -310,6 +373,14 @@
 				9B8E2D623070379400190F1C /* MoviesAPIClientIcon.icon in Resources */,
 				9BCD9D1C309FA0D500B142D7 /* README.md in Resources */,
 				9B5B543230A2494200415510 /* Config.xcconfig in Resources */,
+			);
+		};
+		1050A11D0000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+				1050A11D000000000000000B /* MoviesAPIClientIcon.icon in Resources */,
+				1050A11D000000000000000C /* README.md in Resources */,
+				1050A11D000000000000000D /* Config.xcconfig in Resources */,
 			);
 		};
 		9BEA828B30BE7F2200D50EA0 /* Resources */ = {
@@ -331,6 +402,11 @@
 			files = (
 			);
 		};
+		1050A11D0000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 		9BEA828930BE7F2200D50EA0 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
@@ -343,6 +419,11 @@
 			isa = PBXTargetDependency;
 			target = 9B5B53F330A1C42B00415510 /* ComfyCinemaWidgetsExtension */;
 			targetProxy = 9B5B540430A1C42D00415510 /* PBXContainerItemProxy */;
+		};
+		1050A11D0000000000000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 9B5B53F330A1C42B00415510 /* ComfyCinemaWidgetsExtension */;
+			targetProxy = 1050A11D0000000000000011 /* PBXContainerItemProxy */;
 		};
 		9BEA829630BE7F2300D50EA0 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -637,7 +718,114 @@
 			};
 			name = Debug;
 		};
+		1050A11D0000000000000004 /* Debug configuration for PBXNativeTarget "MoviesAPIClient iOS Only" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9B5B542C30A2494200415510 /* Config.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = MoviesAPIClientIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = MoviesAPIClient/MoviesAPIClient.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 8;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = B9P888266K;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MoviesAPIClient/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = ComfyCinema;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Discover and control ComfyCinema on your Mac.";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.7;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aryanrogye.MoviesAPIClient;
+				PRODUCT_NAME = ComfyCinema;
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
 		9B6EBDAD3058AC960058478C /* Release configuration for PBXNativeTarget "MoviesAPIClient" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 9B5B542C30A2494200415510 /* Config.xcconfig */;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = MoviesAPIClientIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = MoviesAPIClient/MoviesAPIClient.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				"CURRENT_PROJECT_VERSION[sdk=macosx*]" = 8;
+				DEVELOPMENT_TEAM = B9P888266K;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MoviesAPIClient/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = ComfyCinema;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Discover and control ComfyCinema on your Mac.";
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
+				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
+				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
+				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
+				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.7;
+				PRODUCT_BUNDLE_IDENTIFIER = com.aryanrogye.MoviesAPIClient;
+				PRODUCT_NAME = ComfyCinema;
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2,7";
+				XROS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+		1050A11D0000000000000005 /* Release configuration for PBXNativeTarget "MoviesAPIClient iOS Only" */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 9B5B542C30A2494200415510 /* Config.xcconfig */;
 			buildSettings = {
@@ -796,6 +984,14 @@
 			);
 			defaultConfigurationName = Release;
 		};
+		1050A11D0000000000000003 /* Build configuration list for PBXNativeTarget "MoviesAPIClient iOS Only" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1050A11D0000000000000004 /* Debug configuration for PBXNativeTarget "MoviesAPIClient iOS Only" */,
+				1050A11D0000000000000005 /* Release configuration for PBXNativeTarget "MoviesAPIClient iOS Only" */,
+			);
+			defaultConfigurationName = Release;
+		};
 		9BEA829B30BE7F2300D50EA0 /* Build configuration list for PBXNativeTarget "ComfyCinemaWatchOS Watch App" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -827,6 +1023,10 @@
 			productName = MoviesAPICore;
 		};
 		9BE82335305CA83B003801A2 /* MoviesAPICore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = MoviesAPICore;
+		};
+		1050A11D000000000000000F /* MoviesAPICore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = MoviesAPICore;
 		};

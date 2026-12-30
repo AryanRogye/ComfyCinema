@@ -25,8 +25,9 @@ struct MediaContextMenu<Media: MediaListItem>: View {
     var body: some View {
         Button {
             if isFavorite {
-                if let favorite = favorites.first(where: { $0.id == result.id }) {
+                if let favorite = favorites.first(where: { $0.id == result.id && $0.mediaType == result.mediaType.rawValue }) {
                     modelContext.delete(favorite)
+                    try? modelContext.save()
                 }
             } else {
                 let favorite = Favorite(
@@ -36,6 +37,7 @@ struct MediaContextMenu<Media: MediaListItem>: View {
                     posterPath: result.posterPath
                 )
                 modelContext.insert(favorite)
+                try? modelContext.save()
             }
         } label: {
             Label(
