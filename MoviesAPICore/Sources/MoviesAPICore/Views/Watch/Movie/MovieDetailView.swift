@@ -26,6 +26,7 @@ public struct MovieDetailView: View {
 #endif
 
     @Environment(\.modelContext) var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(PlaybackSession.self) var playbackSession
     @Environment(CloudKitSyncService.self) var cloudKitSyncService
     @Environment(TMDBManager.self) var tmdbManager
@@ -70,6 +71,11 @@ public struct MovieDetailView: View {
     @State var webviewModel: EmbeddedMovieViewModel = .init()
     @State private var screenshotter = EmbeddedMovieScreenshoter()
     @State private var currentHistory: History?
+    @State private var progress = PlaybackProgressTracker()
+
+    private var movieHistory: History? {
+        history.first { $0.resultId == Int(result.id) && $0.mediaType == .movie }
+    }
 
     private var titleLineLimit: Int {
         if let title = result.title {
@@ -117,26 +123,22 @@ public struct MovieDetailView: View {
         GeometryReader { proxy in
             ScrollView {
                 if let movieUrl {
-#if os(iOS)
-                    EmbeddedMovieView(url: movieUrl, vm: webviewModel, onWKWebView: { webView in
-                        /// schedule to take a screenshot every 2 mins
+                    EmbeddedMovieView(url: movieUrl, vm: webviewModel, onTimeInfo: { [playerID = reloadID] info in
+                        guard playerID == reloadID, self.movieUrl != nil, let currentHistory else { return }
+                        progress.receive(info, for: currentHistory)
+                    }, onWKWebView: { webView in
                         screenshotter.scheduleWebViewScreenshot(webView: webView, for: result)
+#if os(macOS)
+                        remoteServer.attachWebViewFunctions(webView)
+#endif
                     })
                     .id(reloadID)
                     .frame(maxWidth: .infinity)
+#if os(iOS)
                     .frame(height: 200)
                     .padding(.horizontal, 10)
 #elseif os(macOS)
-                    EmbeddedMovieView(url: movieUrl, vm: webviewModel, onWKWebView: { webView in
-                        /// schedule to take a screenshot every 2 mins
-                        screenshotter.scheduleWebViewScreenshot(webView: webView, for: result)
-                        /// Attach here: `webviewModel.webView` is weak + ObservationIgnored, so onChange can miss it
-                        remoteServer.attachWebViewFunctions(webView)
-
-                    })
-                    .id(reloadID)
                     /// Inside a ScrollView `maxHeight: .infinity` collapses to zero, so pin to the available height.
-                    .frame(maxWidth: .infinity)
                     .frame(height: proxy.size.height)
 #endif
                 } else {
@@ -234,6 +236,26 @@ public struct MovieDetailView: View {
                 self.showError = true
             }
         }
+        .onAppear {
+            if movieUrl != nil && currentHistory == nil {
+                currentHistory = movieHistory
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active, let currentHistory {
+                progress.save(to: currentHistory)
+                cloudKitSyncService.syncSaveToCloud()
+            }
+        }
+        .onChange(of: movieUrl) {
+            if movieUrl == nil {
+                reloadID = UUID()
+            }
+        }
+        .onChange(of: reloadID) {
+            progress.save(to: currentHistory)
+            progress.reset()
+        }
         .onChange(of: displayServer) {
             if hasLoadedMovie {
                 screenshotter.stop()
@@ -319,12 +341,14 @@ public struct MovieDetailView: View {
                 while let webView, webView.fullscreenState != .notInFullscreen, ContinuousClock.now < deadline {
                     try? await Task.sleep(for: .milliseconds(50))
                 }
+                progress.save(to: currentHistory)
                 cloudKitSyncService.syncSaveToCloud()
                 dismiss()
             }
         }
 #endif
         .onDisappear {
+            progress.save(to: currentHistory)
             screenshotter.stop()
 #if os(macOS)
             webviewModel.stopPlayback()
@@ -340,10 +364,7 @@ public struct MovieDetailView: View {
                 throw DisplayServerError.cantConstructURL
             }
 
-            if let history = history.first(where: {
-                $0.resultId == Int(result.id) &&
-                $0.mediaType == .movie
-            }) {
+            if let history = movieHistory {
                 history.watchedAt = .now
                 history.updatedAt = history.watchedAt
                 currentHistory = history

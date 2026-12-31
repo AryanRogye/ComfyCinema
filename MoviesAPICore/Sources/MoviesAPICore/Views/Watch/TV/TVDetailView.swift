@@ -576,23 +576,13 @@ public struct TVDetailView: View {
 
     /// Save current playback for the history item
     private func saveCurrentPlaybackPosition() {
-        guard let timeInfo = progress.timeInfo else { return }
-        updateLastStoppedAt(with: timeInfo)
+        progress.save(to: currentHistory)
     }
 
     /// Clears the playback position when we change season, episode, or the display server
     private func clearPlaybackPosition() {
         progress.reset()
         currentHistory = nil
-    }
-
-    /// Function updates the last time we stopped on this current video in the history
-    private func updateLastStoppedAt(with timeInfo: TimeInfo) {
-        guard let currentHistory, currentHistory.modelContext != nil, !currentHistory.isDeleted,
-              timeInfo.currentTime > (currentHistory.lastStoppedAt ?? 0) else { return }
-        currentHistory.lastStoppedAt = timeInfo.currentTime
-        currentHistory.updatedAt = .now
-        try? modelContext.save()
     }
 
     /// Function starts a playback session, this is only useful on iOS so that we can
@@ -615,13 +605,7 @@ public struct TVDetailView: View {
               currentHistory.season == season,
               currentHistory.episode == episode else { return }
 
-        progress.timeInfo = info
-        let now = Date.now
-        if info.currentTime > 0,
-           progress.lastSaveAt.map({ now.timeIntervalSince($0) >= 10 }) ?? true {
-            updateLastStoppedAt(with: info)
-            progress.lastSaveAt = now
-        }
+        progress.receive(info, for: currentHistory)
     }
 }
 
